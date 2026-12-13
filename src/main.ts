@@ -24,7 +24,8 @@ const crowd = createCrowd(ui.crowdCanvas, {
 });
 
 function updateCrowd() {
-  crowd.setActive(signals.filter((s) => s.supported && !off.has(s.id)));
+  const supported = signals.filter((s) => s.supported);
+  crowd.setActive(supported.filter((s) => !off.has(s.id)), supported);
 }
 
 startBehavior((msg) => ui.showToast(msg));

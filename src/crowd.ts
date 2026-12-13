@@ -1,12 +1,12 @@
 // Kalabalık paneli — 1.000 noktalık canvas.
-// Açık sinyallerin share oranları çarpılır; kalan nokta sayısı kadar nokta yanık kalır.
+// Kalan nokta, kapalı sinyallerin bit payına göre hesaplanır (bkz. computeRemaining).
 // Sönme = ayırt edilme, yanma = kalabalığa geri dönüş.
 // Performans: tek 2D context, typed array'ler, rAF yalnızca animasyon sürerken çalışır.
 
 import type { SignalResult } from './types';
 
 export interface Crowd {
-  setActive(signals: SignalResult[]): void; // yalnızca açık + supported sinyaller gelir
+  setActive(active: SignalResult[], all?: SignalResult[]): void; // active: açık + supported, all: tüm supported
   destroy(): void;
 }
 
@@ -41,10 +41,22 @@ function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-export function computeRemaining(signals: SignalResult[]): number {
-  let prod = 1;
-  for (const s of signals) prod *= clamp01(s.share);
-  return Math.max(1, Math.round(TOTAL * prod));
+// Bir sinyalin ayırt ediciliği bit cinsinden: -log2(share). share=1 → 0 bit.
+function bits(s: SignalResult): number {
+  return -Math.log2(Math.max(1e-6, clamp01(s.share)));
+}
+
+// Saf çarpım 10 sinyalde 1e-11'e iner; tek sinyal kapatmak görünür fark yaratmaz.
+// Bu yüzden kalabalık, kapalı bitlerin toplam bitlere oranıyla doğrusal ölçeklenir:
+// hepsi açık → 1 nokta, hepsi kapalı → 1000. Temsilidir, gerçek olasılık değildir.
+export function computeRemaining(active: SignalResult[], all: SignalResult[] = active): number {
+  let total = 0;
+  for (const s of all) total += bits(s);
+  if (total <= 0) return TOTAL;
+  let on = 0;
+  for (const s of active) on += bits(s);
+  const offRatio = Math.min(1, Math.max(0, (total - on) / total));
+  return Math.max(1, Math.round(1 + (TOTAL - 1) * offRatio));
 }
 
 export function createCrowd(
@@ -270,9 +282,9 @@ export function createCrowd(
     }
   }
 
-  function setActive(signals: SignalResult[]) {
+  function setActive(active: SignalResult[], all: SignalResult[] = active) {
     if (destroyed) return;
-    const next = computeRemaining(signals);
+    const next = computeRemaining(active, all);
     if (next === remaining) return;
     remaining = next;
     onCount?.(remaining, TOTAL);

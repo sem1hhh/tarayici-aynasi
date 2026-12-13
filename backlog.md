@@ -13,3 +13,6 @@
 ## Bilinçli olarak eklenmeyenler
 - "Sen" noktası için sürekli nabız efekti (rAF boştayken durur) (C).
 - Sayaç değişiminde sayı animasyonu (D).
+
+## Orkestratör notu
+- Kalabalık hesabı saf çarpımdan "kapalı bit / toplam bit" doğrusal ölçeğine çevrildi (kullanıcı kararı): saf çarpımda tek sinyal kapatmak kalabalığı 1'de bırakıyordu. Dil kapalı → ~197 nokta. Jüriye "temsilidir" diye anlatılmalı.
