@@ -121,7 +121,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
       msg = `Hop, nereye kaçtın? Tam ${sec} saniye başka sekmede gezdin.`;
     } else {
       const min = Math.round(sec / 60);
-      msg = min >= 60 ? 'Nereye gittin? Bir saatten fazla kayboldun. Özledik sanma, sadece saate baktık.' : `Nereye gittin? ${min} dakika yoktun; başka siteye mi baktın?`;
+      msg = min >= 60 ? 'Bir saatten uzun süre yoktun. Özledik sanma, sadece saate baktık.' : `${min} dakika ortadan kayboldun. Başka sitelere mi bakıyordun? Kıskandım bak.`;
     }
     emit('away', msg);
   });
@@ -225,7 +225,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
       'resize',
       grew
         ? 'Pencereyi büyüttün. Daha iyi görmek için mi, sahneyi bize bırakmak için mi?'
-        : 'Pencereyi küçültünce saklandığını sanma.',
+        : 'Pencereyi küçülttün. Saklanmak buysa, pek tutmadı.',
     );
   };
 
@@ -250,7 +250,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
   // ---------- Kopyalama ----------
   // Pano OKUNMAZ; yalnızca olayın gerçekleştiği bilinir.
   on(document, 'copy', () => {
-    emit('copy', 'Kopyaladın. Neyi kopyaladığını da okurdum da ayıp olmasın.');
+    emit('copy', 'Bir şey kopyaladın. Ne olduğunu okuyabilirdim ama nezaketimden okumadım.');
   });
 
   let stopped = false;

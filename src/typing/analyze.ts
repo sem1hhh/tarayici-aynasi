@@ -216,8 +216,8 @@ function trLine(tr: TrAnalysis, touch: boolean): { line: string; share: number }
   }
   const head = okL.length ? `${joinTr(okL.map((l) => ACC[l.letter]))} bildin ama ` : '';
   const tail = touch
-    ? 'büyük ihtimalle telefonda uzun basmaya üşeniyorsun.'
-    : 'sanırım o tuşları aramaya üşeniyorsun.';
+    ? 'telefonda uzun basmaya üşeniyorsun, bahse girerim.'
+    : 'o tuşları klavyede aramaya üşeniyorsun, yanılıyorsam söyle.';
   return { line: `${head}${parts.join(', ')} — ${tail}`, share: 0.15 };
 }
 

@@ -82,7 +82,7 @@ export async function getSes(): Promise<SignalResult> {
       return result(
         false,
         '0 ses',
-        'Ses listen boş geldi. Ya tarayıcın listeyi geç veriyor ya da büyük ihtimalle Linux\'ta ya da Android\'de sessiz bir kurulumdasın. Bu sefer kazandın.',
+        'Ses listen boş geldi. Ya tarayıcın listeyi geç veriyor ya da Linux\'ta, Android\'de sade bir kurulumdasın; ikincisine bir çay ısmarlarım. Bu turu sen aldın.',
         'tahmin',
         1,
       );

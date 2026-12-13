@@ -29,7 +29,7 @@ const RULES: Rule[] = [
   [/(^|\.)duckduckgo\.com$/, "DuckDuckGo'dan geldin. Gizliliğe bayılıyorsun ama yine de benim elimdesin.", 0.01],
   [/(^|\.)yandex\.[a-z.]+$/, "Yandex'ten geldin. Google\'a mı küstün, yoksa sırf farklı olmak için mi?", 0.01],
   [/^t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, "X'ten (Twitter) geldin. Zaman tünelindeki kavgadan kaçıp buraya sığındın, itiraf et.", 0.06],
-  [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn'den geldin. Büyük ihtimalle mesai saatinde \"ağ kuruyordun\".", 0.06],
+  [/(^|\.)linkedin\.com$|^lnkd\.in$/, "LinkedIn'den geldin. Mesai saatinde \"ağ kuruyordun\", iddiasına varım.", 0.06],
   [/(^|\.)instagram\.com$/, "Instagram'dan geldin. Hikâyelere bakarken kendini burada buldun, yanılıyorsam söyle.", 0.06],
   [/(^|\.)facebook\.com$|^fb\.me$/, "Facebook'tan geldin. Demek orada hâlâ ışıklar yanıyor.", 0.02],
   [/(^|\.)whatsapp\.(com|net)$|^wa\.me$/, "WhatsApp'tan biri sana bu linki pasladı. Grubun her linke ilk tıklayanı sensin, bahse girerim.", 0.06],

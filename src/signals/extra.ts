@@ -13,7 +13,7 @@ function fallback(id: string, label: string): SignalResult {
     supported: false,
     raw: 'yok',
     line: 'Bunu okumaya çalışırken tarayıcın elimden aldı. Şimdilik sen kazandın.',
-    how: 'Okuma sırasında tarayıcı hata verdi; bu yüzden bu sinyal hakkında bir şey söylemiyorum.',
+    how: 'Okurken tarayıcı hata verdi. Yarım bilgiyle atıp tutmaktansa susmayı seçtim.',
     confidence: 'tahmin',
     share: 1,
     offLine: 'Zaten bir şey bilmiyordum; şimdi resmen de bilmiyorum.',

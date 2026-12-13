@@ -122,7 +122,7 @@ export async function getDil(): Promise<SignalResult> {
   } else if (first === 'en' && hasTr) {
     line = "Menüler İngilizce ama listede Türkçe de saklı. \"İngilizce kullanınca daha havalı duruyor\" tayfasındansın, itiraf et.";
   } else if (first === 'en' && inTr) {
-    line = "Tarayıcın sadece İngilizce ama saatin Türkiye'yi gösteriyor. Ya buraya yeni geldin ya da \"cihazım İngilizce olsun\" diyenlerdensin; büyük ihtimalle ikincisi.";
+    line = "Tarayıcın sadece İngilizce ama saatin Türkiye'yi gösteriyor. Ya buraya yeni geldin ya da \"cihazım İngilizce olsun\" diyenlerdensin. Ben ikincisine oynarım, tuttu mu?";
     share *= 0.5;
   } else if (first === 'en') {
     line = 'Tarayıcın İngilizce, saatin de Türkiye dışı. Bu Türkçe sayfaya hangi rüzgâr attı seni, çeviri eklentine selam!';
