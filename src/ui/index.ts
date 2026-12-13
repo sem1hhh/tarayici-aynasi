@@ -129,6 +129,7 @@ const SKELETON = `
     <p class="crowd-count" aria-hidden="true"></p>
     <p class="crowd-note">Oranlar temsilidir.</p>
   </div>
+  <button type="button" class="crowd-mute" aria-pressed="false">Tümünü sustur</button>
   <p class="sr-only" aria-live="polite" data-crowd-live></p>
 </aside>
 
@@ -163,6 +164,23 @@ export function mountUI(
   const crowdCanvas = q<HTMLCanvasElement>(root, '.crowd-canvas');
   const crowdSelf = q<HTMLElement>(root, '.crowd-self');
   const crowdCount = q<HTMLElement>(root, '.crowd-count');
+
+  // Tümünü sustur / Geri aç: kartların kendi anahtarlarına basar, böylece
+  // sansür şeridi, offLine ve kalabalık animasyonu aynı yoldan işler.
+  const muteBtn = q<HTMLButtonElement>(root, '.crowd-mute');
+  let mutedIds: HTMLButtonElement[] = [];
+  muteBtn.addEventListener('click', () => {
+    if (mutedIds.length) {
+      for (const sw of mutedIds) if (sw.isConnected && sw.getAttribute('aria-checked') === 'false') sw.click();
+      mutedIds = [];
+    } else {
+      mutedIds = [...root.querySelectorAll<HTMLButtonElement>('button.switch[aria-checked="true"]:not(:disabled)')];
+      for (const sw of mutedIds) sw.click();
+    }
+    const muted = mutedIds.length > 0;
+    muteBtn.textContent = muted ? 'Geri aç' : 'Tümünü sustur';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+  });
   const crowdLive = q<HTMLElement>(root, '[data-crowd-live]');
   const toastEl = q<HTMLElement>(root, '.toast');
   const typingContainer = q<HTMLElement>(root, '.typing');
