@@ -41,6 +41,8 @@ const REVEAL_PAD_PX = 72;
 
 // Statik iskelet: sinyal verisi içermez, sinyaller daima textContent ile yazılır.
 const SKELETON = `
+<canvas class="crowd-canvas" aria-hidden="true"></canvas>
+<span class="crowd-self" aria-hidden="true"></span>
 <main class="page">
   <section class="intro" aria-labelledby="intro-title">
     <div class="file-head">
@@ -71,8 +73,7 @@ const SKELETON = `
     </dl>
     <p class="lead">
       Bunların hiçbirini sormadık; tarayıcın kendiliğinden verdi. Her kaydın anahtarını kapatabilirsin.
-      <span class="only-mobile">Alttaki şeritte</span><span class="only-desktop">Sağdaki panelde</span>
-      her nokta bir kişi: açık her sinyal seni kalabalıktan biraz daha ayırır.
+      Arka planda her nokta bir kişi. Açık her sinyal seni kalabalıktan biraz daha ayırır.
     </p>
     <p class="scan-status" role="status" aria-live="polite" aria-busy="true">Okunuyor…</p>
     <ol class="cards"></ol>
@@ -125,11 +126,8 @@ const SKELETON = `
     <h2 class="crowd-title" id="crowd-title">Senin gibi kaç kişi var?</h2>
     <p class="crowd-desc">Her nokta bir kişi. Açık her sinyal, sana benzemeyenleri söndürür.</p>
   </div>
-  <div class="crowd-stage">
-    <canvas class="crowd-canvas" role="img" aria-label="1.000 noktalık kalabalık: her nokta bir kişi"></canvas>
-  </div>
   <div class="crowd-meta">
-    <p class="crowd-count" aria-hidden="true"><strong>1.000</strong> kişi</p>
+    <p class="crowd-count" aria-hidden="true"></p>
     <p class="crowd-note">Oranlar temsilidir.</p>
   </div>
   <p class="sr-only" aria-live="polite" data-crowd-live></p>
@@ -164,6 +162,7 @@ export function mountUI(
   const list = q<HTMLOListElement>(root, '.cards');
   const status = q<HTMLElement>(root, '.scan-status');
   const crowdCanvas = q<HTMLCanvasElement>(root, '.crowd-canvas');
+  const crowdSelf = q<HTMLElement>(root, '.crowd-self');
   const crowdCount = q<HTMLElement>(root, '.crowd-count');
   const crowdLive = q<HTMLElement>(root, '[data-crowd-live]');
   const toastEl = q<HTMLElement>(root, '.toast');
@@ -327,9 +326,13 @@ export function mountUI(
     const r = Math.max(0, Math.round(remaining));
     crowdCount.replaceChildren();
     crowdCount.classList.toggle('is-alone', r <= 1);
+    crowdSelf.classList.toggle('is-alone', r <= 1);
     let text: string;
     if (r <= 1) {
       text = 'Bu kombinasyonda sen varsın.';
+      crowdCount.textContent = text;
+    } else if (r === total) {
+      text = `${fmt.format(total)} kişi`;
       crowdCount.textContent = text;
     } else {
       text = `${fmt.format(total)} kişiden ${fmt.format(r)} kişi`;

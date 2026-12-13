@@ -1,26 +1,27 @@
-// Kalabalık paneli — 1.000 noktalık canvas.
-// Kalan nokta, kapalı sinyallerin bit payına göre hesaplanır (bkz. computeRemaining).
-// Sönme = ayırt edilme, yanma = kalabalığa geri dönüş.
-// Performans: tek 2D context, typed array'ler, rAF yalnızca animasyon sürerken çalışır.
-
 import type { SignalResult } from './types';
+import { isMobile } from './signals/mobile';
 
 export interface Crowd {
-  setActive(active: SignalResult[], all?: SignalResult[]): void; // active: açık + supported, all: tüm supported
+  setActive(active: SignalResult[], all?: SignalResult[]): void;
   destroy(): void;
 }
 
-const TOTAL = 1000;
-const DURATION = 750; // tek noktanın geçiş süresi (ms)
-const WAVE = 300; // soldan sağa dalga gecikmesi (ms)
-const JITTER = 120; // noktalar arası küçük rastgele gecikme (ms)
-const DIM_ALPHA = 0.1; // sönmüş nokta tamamen kaybolmaz
-const BUCKETS = 12; // alfa kuantizasyonu: her kova tek path ile çizilir
-const LIT_COLOR = '#e8e8ec';
-const FALLBACK_ACCENT = '#ff7a1a';
+const DESKTOP_TOTAL = 2000;
+const DURATION = 660;
+const WAVE = 260;
+const BUCKETS = 8;
 const SEED = 0x5eed1234;
+const TAU = 2 * Math.PI;
 
-// Deterministik PRNG (mulberry32) — her açılışta aynı noktalar aynı sırada söner.
+function sceneTotal(): number {
+  if (!isMobile()) return DESKTOP_TOTAL;
+  const { hardwareConcurrency: cores, deviceMemory: memory } = navigator as Navigator & { deviceMemory?: number };
+  if ((memory && memory <= 2) || (cores && cores <= 4)) return 480;
+  if (memory && memory >= 6 && cores >= 8) return 1000;
+  return 720;
+}
+
+// Mulberry32: aynı sahnede sönme sırası ve konumlar değişmez.
 function prng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -32,322 +33,252 @@ function prng(seed: number): () => number {
   };
 }
 
-function easeInOut(p: number): number {
-  return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(0, Math.min(1, value));
 }
 
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 1;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+function ease(value: number): number {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
 }
 
-// Bir sinyalin ayırt ediciliği bit cinsinden: -log2(share). share=1 → 0 bit.
-function bits(s: SignalResult): number {
-  return -Math.log2(Math.max(1e-6, clamp01(s.share)));
+function bits(signal: SignalResult): number {
+  return -Math.log2(Math.max(1e-6, clamp01(signal.share)));
 }
 
-// Saf çarpım 10 sinyalde 1e-11'e iner; tek sinyal kapatmak görünür fark yaratmaz.
-// Bu yüzden kalabalık, kapalı bitlerin toplam bitlere oranıyla doğrusal ölçeklenir:
-// hepsi açık → 1 nokta, hepsi kapalı → 1000. Temsilidir, gerçek olasılık değildir.
-export function computeRemaining(active: SignalResult[], all: SignalResult[] = active): number {
-  let total = 0;
-  for (const s of all) total += bits(s);
-  if (total <= 0) return TOTAL;
-  let on = 0;
-  for (const s of active) on += bits(s);
-  const offRatio = Math.min(1, Math.max(0, (total - on) / total));
-  return Math.max(1, Math.round(1 + (TOTAL - 1) * offRatio));
+// Kapalı bitlerin toplam bitlere oranı doğrusal ölçeklenir.
+// Hepsi açık → 1 nokta, hepsi kapalı → sahnenin toplamı. Oranlar temsilidir.
+export function computeRemaining(active: SignalResult[], all: SignalResult[] = active, total = DESKTOP_TOTAL): number {
+  let availableBits = 0;
+  for (const signal of all) availableBits += bits(signal);
+  if (availableBits <= 0) return total;
+  let activeBits = 0;
+  for (const signal of active) activeBits += bits(signal);
+  const offRatio = clamp01((availableBits - activeBits) / availableBits);
+  return Math.max(1, Math.round(1 + (total - 1) * offRatio));
 }
 
 export function createCrowd(
   canvas: HTMLCanvasElement,
-  opts?: { onCount?: (remaining: number, total: number) => void }
+  opts?: { onCount?: (remaining: number, total: number) => void },
 ): Crowd {
+  const total = sceneTotal();
   const ctx = canvas.getContext('2d');
-  const onCount = opts?.onCount;
-
-  // --- Sabit sıra: rank[i] = i. noktanın sönme sırası. rank 0 = "sen" (en son kalan).
-  const rank = new Uint16Array(TOTAL);
-  {
-    const rnd = prng(SEED);
-    const perm = new Uint16Array(TOTAL);
-    for (let i = 0; i < TOTAL; i++) perm[i] = i;
-    for (let i = TOTAL - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      const t = perm[i];
-      perm[i] = perm[j];
-      perm[j] = t;
-    }
-    // perm[k] = k. sıradaki noktanın indeksi
-    for (let k = 0; k < TOTAL; k++) rank[perm[k]] = k;
+  const random = prng(SEED);
+  // 0 her zaman ziyaretçi. Diğer noktalar konumları karıştırılmış sırayla söner.
+  const slots = Uint16Array.from({ length: total - 1 }, (_, index) => index);
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [slots[i], slots[j]] = [slots[j], slots[i]];
   }
-  let selfIndex = 0;
-  for (let i = 0; i < TOTAL; i++) if (rank[i] === 0) selfIndex = i;
-
-  const jitter = new Float32Array(TOTAL);
-  {
-    const rnd = prng(SEED ^ 0xa5a5a5a5);
-    for (let i = 0; i < TOTAL; i++) jitter[i] = rnd();
-  }
-
-  // --- Durum (typed array'ler)
-  const level = new Float32Array(TOTAL).fill(1); // 0 = sönük, 1 = yanık (o anki)
-  const from = new Float32Array(TOTAL).fill(1);
-  const to = new Float32Array(TOTAL).fill(1);
-  const delay = new Float32Array(TOTAL);
-  const px = new Float32Array(TOTAL);
-  const py = new Float32Array(TOTAL);
-  const bucketOf = new Uint8Array(TOTAL);
-
-  let hl = 0; // "sen" vurgusu 0-1
-  let hlFrom = 0;
-  let hlTo = 0;
-
-  let remaining = TOTAL;
-  let cssW = 0;
-  let cssH = 0;
-  let radius = 2;
-  let accent = FALLBACK_ACCENT;
-
-  let rafId = 0;
+  const offsetX = Float32Array.from(slots, () => 0.12 + random() * 0.76);
+  const offsetY = Float32Array.from(slots, () => 0.12 + random() * 0.76);
+  const x = new Float32Array(total);
+  const y = new Float32Array(total);
+  const level = new Float32Array(total).fill(1);
+  for (let i = 1; i < total; i++) level[i] = 0.45 + random() * 0.55;
+  const brightness = level.slice();
+  level.fill(1);
+  const from = level.slice();
+  const delay = new Float32Array(total);
+  // Her parlaklık grubu için bağlı indeks listesi. Her çizimde bir kez parçacıkları dolaşır.
+  const heads = new Int16Array(BUCKETS);
+  const next = new Int16Array(total);
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pointer = { x: 0, y: 0, strength: 0, target: 0 };
+  let remaining = total;
+  let width = 0;
+  let height = 0;
+  let radius = 1;
+  let accent = '#e8553a';
+  let glow: CanvasGradient | undefined;
+  let alone = 0;
+  let aloneFrom = 0;
   let animStart = 0;
-  let animEnd = 0;
+  let animating = false;
+  let frame = 0;
   let destroyed = false;
 
-  // --- Hareket azaltma tercihi (Safari < 14: addListener fallback)
-  const mq = typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)')
-    : null;
-  let reduced = !!mq?.matches;
-  const onMotionChange = () => {
-    reduced = !!mq?.matches;
-    if (reduced && rafId) finishNow();
-  };
-  if (mq) {
-    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMotionChange);
-    else if (typeof (mq as MediaQueryList).addListener === 'function') mq.addListener(onMotionChange);
-  }
-
-  function readAccent() {
-    const v = getComputedStyle(canvas).getPropertyValue('--accent').trim();
-    accent = v || FALLBACK_ACCENT;
-  }
-
-  // --- Izgara: 1000 nokta her zaman sığsın, hücre olabildiğince büyük olsun.
-  function layout() {
-    const w = cssW;
-    const h = cssH;
-    if (w <= 0 || h <= 0) return;
-    let bestCols = 1;
-    let bestCell = 0;
-    for (let cols = 1; cols <= TOTAL; cols++) {
-      const rows = Math.ceil(TOTAL / cols);
-      const cell = Math.min(w / cols, h / rows);
-      if (cell > bestCell) {
-        bestCell = cell;
-        bestCols = cols;
-      }
+  function resize(): void {
+    if (destroyed || !ctx) return;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    if (!width || !height) return;
+    // Tam ekran yüzeyin piksel sayısını kısıtla; özellikle mobilde her kareyi ucuz tutar.
+    const scale = Math.min(devicePixelRatio || 1, 1.6, Math.sqrt(1_800_000 / (width * height)));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    const columns = Math.min(total - 1, Math.max(1, Math.round(Math.sqrt((total - 1) * width / height))));
+    const rows = Math.ceil((total - 1) / columns);
+    const cellX = width / columns;
+    const cellY = height / rows;
+    radius = Math.max(0.8, Math.min(1.65, Math.min(cellX, cellY) * 0.12));
+    x[0] = width / 2;
+    y[0] = height / 2;
+    for (let i = 1; i < total; i++) {
+      const slot = slots[i - 1];
+      x[i] = ((slot % columns) + offsetX[i - 1]) * cellX;
+      y[i] = (Math.floor(slot / columns) + offsetY[i - 1]) * cellY;
+      delay[i] = x[i] / width * WAVE;
     }
-    const cols = bestCols;
-    const rows = Math.ceil(TOTAL / cols);
-    const cell = bestCell;
-    const offX = (w - cols * cell) / 2;
-    const offY = (h - rows * cell) / 2;
-    const lastRowCount = TOTAL - (rows - 1) * cols;
-    const lastOffX = offX + ((cols - lastRowCount) * cell) / 2; // son satır ortalı
-    // "Sen" noktası ızgaranın ortasındaki hücreye konur: parıltı (shadowBlur) ve halka kenarda kesilmesin.
-    // Yalnızca iki noktanın KONUMU yer değiştirir; rank (sönme sırası) aynı kalır.
-    const midRow = rows > 1 ? Math.floor((rows - 1) / 2) : 0;
-    const centerSlot = Math.min(TOTAL - 1, midRow * cols + Math.floor(cols / 2));
-    for (let i = 0; i < TOTAL; i++) {
-      const slot = i === selfIndex ? centerSlot : i === centerSlot ? selfIndex : i;
-      const r = Math.floor(slot / cols);
-      const c = slot - r * cols;
-      const ox = r === rows - 1 ? lastOffX : offX;
-      px[i] = ox + (c + 0.5) * cell;
-      py[i] = offY + (r + 0.5) * cell;
-    }
-    radius = Math.max(0.6, cell * 0.32);
-  }
-
-  function resize() {
-    if (destroyed) return;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const bw = Math.max(1, Math.round(w * dpr));
-    const bh = Math.max(1, Math.round(h * dpr));
-    if (canvas.width !== bw) canvas.width = bw;
-    if (canvas.height !== bh) canvas.height = bh;
-    cssW = w;
-    cssH = h;
-    if (ctx) ctx.setTransform(bw / Math.max(1, w), 0, 0, bh / Math.max(1, h), 0, 0);
-    readAccent();
-    layout();
+    accent = getComputedStyle(canvas).getPropertyValue('--accent').trim() || accent;
+    glow = ctx.createRadialGradient(x[0], y[0], 1, x[0], y[0], 23);
+    glow.addColorStop(0, accent);
+    glow.addColorStop(1, 'transparent');
     draw();
   }
 
-  function draw() {
-    if (!ctx || destroyed || document.hidden || cssW <= 0 || cssH <= 0) return;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
-
-    // Noktaları alfa kovalarına ayır; her kova tek fill çağrısı.
-    for (let i = 0; i < TOTAL; i++) {
-      const b = Math.round(level[i] * (BUCKETS - 1));
-      bucketOf[i] = b;
+  function draw(): void {
+    if (!ctx || document.hidden || !width || !height) return;
+    ctx.clearRect(0, 0, width, height);
+    heads.fill(-1);
+    for (let i = 1; i < total; i++) {
+      const bucket = Math.round(level[i] * brightness[i] * (BUCKETS - 1));
+      if (bucket === 0) continue;
+      next[i] = heads[bucket];
+      heads[bucket] = i;
     }
-    ctx.fillStyle = LIT_COLOR;
-    for (let b = 0; b < BUCKETS; b++) {
-      const l = b / (BUCKETS - 1);
-      const rr = radius * (0.6 + 0.4 * l);
-      let any = false;
+    const strength = pointer.strength;
+    const reach = width < 650 ? 85 : 120;
+    ctx.fillStyle = '#eee0ca';
+    for (let bucket = 1; bucket < BUCKETS; bucket++) {
+      if (heads[bucket] === -1) continue;
+      const light = bucket / (BUCKETS - 1);
+      const size = radius * (0.7 + 0.3 * light);
+      ctx.globalAlpha = 0.53 * light;
       ctx.beginPath();
-      for (let i = 0; i < TOTAL; i++) {
-        if (bucketOf[i] !== b) continue;
-        any = true;
-        ctx.moveTo(px[i] + rr, py[i]);
-        ctx.arc(px[i], py[i], rr, 0, Math.PI * 2);
+      for (let i = heads[bucket]; i !== -1; i = next[i]) {
+        let px = x[i];
+        let py = y[i];
+        const dx = px - pointer.x;
+        const dy = py - pointer.y;
+        const distanceSquared = dx * dx + dy * dy;
+        if (strength > 0 && distanceSquared < reach * reach) {
+          const displacement = (1 - Math.sqrt(distanceSquared) / reach) * strength * 0.42;
+          px += dx * displacement;
+          py += dy * displacement;
+        }
+        ctx.moveTo(px + size, py);
+        ctx.arc(px, py, size, 0, TAU);
       }
-      if (!any) continue;
-      ctx.globalAlpha = DIM_ALPHA + (1 - DIM_ALPHA) * l;
       ctx.fill();
+    }
+    if (glow && alone > 0) {
+      ctx.globalAlpha = 0.6 * alone;
+      ctx.fillStyle = glow;
+      ctx.fillRect(x[0] - 23, y[0] - 23, 46, 46);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x[0], y[0], 8, 0, TAU);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
-
-    // "Sen" vurgusu: tek kaldığında büyür ve vurgu rengiyle parlar.
-    if (hl > 0.001) {
-      const x = px[selfIndex];
-      const y = py[selfIndex];
-      const rr = radius * (1 + 1.2 * hl);
-      ctx.save();
-      ctx.globalAlpha = hl;
-      ctx.shadowColor = accent;
-      ctx.shadowBlur = Math.max(4, radius * 5) * hl;
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(x, y, rr, 0, Math.PI * 2);
-      ctx.fill();
-      // ince halka: kalabalığın içinde nerede olduğunu gösterir
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 0.5 * hl;
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = Math.max(0.75, radius * 0.35);
-      ctx.beginPath();
-      ctx.arc(x, y, rr + radius * 1.6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
+    ctx.fillStyle = alone > 0 ? accent : '#eee0ca';
+    ctx.beginPath();
+    ctx.arc(x[0], y[0], radius + alone * 2.6, 0, TAU);
+    ctx.fill();
   }
 
-  function finishNow() {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
-    level.set(to);
-    hl = hlTo;
+  function finishNow(): void {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    animating = false;
+    level.fill(1, 0, remaining);
+    level.fill(0, remaining);
+    alone = remaining === 1 ? 1 : 0;
+    pointer.strength = 0;
+    pointer.target = 0;
     draw();
   }
 
-  function tick(now: number) {
-    rafId = 0;
-    if (destroyed) return;
-    if (document.hidden) {
-      // Arka planda çizme; görünür olunca son hal çizilir.
-      level.set(to);
-      hl = hlTo;
-      return;
-    }
-    const t = now - animStart;
-    for (let i = 0; i < TOTAL; i++) {
-      const f = from[i];
-      const g = to[i];
-      if (f === g) {
-        level[i] = g;
-        continue;
+  function schedule(): void {
+    if (ctx && !frame && !document.hidden && !motion.matches) frame = requestAnimationFrame(tick);
+  }
+
+  function tick(now: number): void {
+    frame = 0;
+    if (animating) {
+      const elapsed = now - animStart;
+      for (let i = 1; i < total; i++) {
+        const target = i < remaining ? 1 : 0;
+        if (from[i] !== target) level[i] = from[i] + (target - from[i]) * ease((elapsed - delay[i]) / DURATION);
       }
-      let p = (t - delay[i]) / DURATION;
-      p = p <= 0 ? 0 : p >= 1 ? 1 : p;
-      level[i] = f + (g - f) * easeInOut(p);
+      const target = remaining === 1 ? 1 : 0;
+      alone = aloneFrom + (target - aloneFrom) * ease((elapsed - target * WAVE) / DURATION);
+      animating = elapsed < WAVE + DURATION;
     }
-    {
-      // vurgu dalganın sonunda gelir, kalabalığa dönüşte hemen söner
-      const d = hlTo > hlFrom ? WAVE + JITTER : 0;
-      let p = (t - d) / DURATION;
-      p = p <= 0 ? 0 : p >= 1 ? 1 : p;
-      hl = hlFrom + (hlTo - hlFrom) * easeInOut(p);
-    }
+    const difference = pointer.target - pointer.strength;
+    pointer.strength = Math.abs(difference) < 0.02 ? pointer.target : pointer.strength + difference * 0.22;
     draw();
-    if (now < animEnd) rafId = requestAnimationFrame(tick);
-    else {
-      level.set(to);
-      hl = hlTo;
-      draw();
-    }
+    if (animating || pointer.strength !== pointer.target) schedule();
   }
 
-  function setActive(active: SignalResult[], all: SignalResult[] = active) {
+  function setActive(active: SignalResult[], all: SignalResult[] = active): void {
     if (destroyed) return;
-    const next = computeRemaining(active, all);
-    if (next === remaining) return;
-    remaining = next;
-    onCount?.(remaining, TOTAL);
-
-    // Hedefler: ilk `remaining` sıradaki noktalar yanık.
-    for (let i = 0; i < TOTAL; i++) {
-      from[i] = level[i];
-      to[i] = rank[i] < remaining ? 1 : 0;
-    }
-    hlFrom = hl;
-    hlTo = remaining === 1 ? 1 : 0;
-
-    if (reduced || document.hidden || !ctx) {
+    const count = computeRemaining(active, all, total);
+    if (count === remaining) return;
+    remaining = count;
+    opts?.onCount?.(remaining, total);
+    if (document.hidden || motion.matches || !ctx) {
       finishNow();
       return;
     }
-
-    const w = cssW > 0 ? cssW : 1;
-    for (let i = 0; i < TOTAL; i++) {
-      delay[i] = (px[i] / w) * WAVE + jitter[i] * JITTER;
-    }
-    readAccent();
+    from.set(level);
+    aloneFrom = alone;
     animStart = performance.now();
-    animEnd = animStart + WAVE + JITTER * 2 + DURATION;
-    if (!rafId) rafId = requestAnimationFrame(tick);
+    animating = true;
+    schedule();
   }
 
-  // --- Boyut izleme (ResizeObserver yoksa window resize fallback'i — eski Safari)
-  let ro: ResizeObserver | null = null;
-  const onWinResize = () => resize();
-  if (typeof ResizeObserver === 'function') {
-    ro = new ResizeObserver(() => resize());
-    ro.observe(canvas);
-  } else {
-    window.addEventListener('resize', onWinResize);
+  function track(event: PointerEvent): void {
+    if (!event.isPrimary || motion.matches || remaining === 1) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    pointer.target = 1;
+    schedule();
   }
 
-  const onVisibility = () => {
-    if (!document.hidden) draw();
-  };
+  function release(): void {
+    pointer.target = 0;
+    schedule();
+  }
+
+  function onVisibility(): void {
+    finishNow();
+  }
+
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+  observer?.observe(canvas);
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('pointermove', track, { passive: true });
+  window.addEventListener('pointerdown', track, { passive: true });
+  window.addEventListener('pointerup', release, { passive: true });
+  window.addEventListener('pointercancel', release, { passive: true });
+  document.documentElement.addEventListener('pointerleave', release, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
-
+  if (motion.addEventListener) motion.addEventListener('change', finishNow);
+  else motion.addListener(finishNow);
   resize();
-  onCount?.(remaining, TOTAL);
+  opts?.onCount?.(remaining, total);
 
-  function destroy() {
-    if (destroyed) return;
-    destroyed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
-    ro?.disconnect();
-    window.removeEventListener('resize', onWinResize);
-    document.removeEventListener('visibilitychange', onVisibility);
-    if (mq) {
-      if (typeof mq.removeEventListener === 'function') mq.removeEventListener('change', onMotionChange);
-      else if (typeof mq.removeListener === 'function') mq.removeListener(onMotionChange);
-    }
-  }
-
-  return { setActive, destroy };
+  return {
+    setActive,
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', track);
+      window.removeEventListener('pointerdown', track);
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      document.documentElement.removeEventListener('pointerleave', release);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (motion.removeEventListener) motion.removeEventListener('change', finishNow);
+      else motion.removeListener(finishNow);
+    },
+  };
 }
