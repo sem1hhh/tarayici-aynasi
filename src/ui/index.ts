@@ -352,19 +352,21 @@ export function mountUI(
     renderSignals(signals: SignalResult[]): void {
       latest = signals;
       const seen = new Set<string>();
+      let position: ChildNode | null = list.firstChild;
       for (const s of signals) {
         seen.add(s.id);
         const existing = cards.get(s.id);
         if (existing) {
           existing.update(s);
-          list.append(existing.el); // sırayı diziye göre koru
+          if (existing.el !== position) list.insertBefore(existing.el, position);
+          position = existing.el.nextSibling;
           continue;
         }
         // Kart sansürlü olarak hemen yerini alır; tespit sırası gelince şerit kalkar.
         const card = createCard(s, handlers.onToggle);
         cards.set(s.id, card);
         queue.push(card);
-        list.append(card.el);
+        list.insertBefore(card.el, position);
       }
       for (const [id, card] of cards) {
         if (!seen.has(id)) {

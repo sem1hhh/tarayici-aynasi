@@ -2,6 +2,8 @@
 // Hiçbir veri saklanmaz/gönderilmez; izin isteyen API ve pano okuma yoktur. Toast çizimi UI'ın işidir,
 // burada yalnızca onToast(msg) çağrılır.
 
+import { isMobile } from './signals/mobile';
+
 type Kind = 'wheel-touchpad' | 'wheel-mouse' | 'away' | 'resize' | 'zoom' | 'rotate' | 'copy' | 'idle';
 
 const SAME_KIND_GAP_MS = 8000; // aynı türden iki mesaj arası en az
@@ -15,6 +17,7 @@ const TOUCHPAD_HITS = 4; // art arda kaç "yumuşak" wheel olayı touchpad sayı
 const MOUSE_HITS = 2; // art arda kaç "tam adım" wheel olayı fare sayılır
 
 export function startBehavior(onToast: (msg: string) => void): () => void {
+  const mobile = isMobile();
   const now = () => performance.now();
   const lastByKind = new Map<Kind, number>();
   let lastAny = -Infinity;
@@ -73,6 +76,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
   let softStreak = 0;
   let stepStreak = 0;
   on(window, 'wheel', ((e: WheelEvent) => {
+    if (mobile) return;
     const dy = e.deltaY;
     if (dy === 0) return;
     const abs = Math.abs(dy);
@@ -155,7 +159,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     const dw = w - baseW;
     const dh = h - baseH;
     const flipped = baseW !== baseH && w !== h && baseW > baseH !== w > h;
-    const rotated = rotateHint || (coarse && flipped && dw !== 0); // masaüstünde pencereyi dikey sürüklemek döndürme sayılmaz
+    const rotated = mobile && (rotateHint || (coarse && flipped && dw !== 0));
     rotateHint = false;
 
     const widthChanged = dw !== 0;
@@ -180,7 +184,11 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
 
     if (rotated) {
       syncBase();
-      emit('rotate', 'Telefonu çevirdin. Ekran döndü, sen hâlâ aynı kişisin.');
+      emit('rotate', 'Cihazı çevirdin. Ekran döndü, sen hâlâ aynı kişisin.');
+      return;
+    }
+    if (mobile) {
+      syncBase();
       return;
     }
     if (Math.abs(dpr - prevDpr) > 0.001) {

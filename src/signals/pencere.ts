@@ -1,6 +1,7 @@
 import type { SignalResult } from '../types';
 import { detectOS } from './isletimSistemi';
-import { isIOSLike, mq, ok, ua, unsupported } from './util';
+import { isMobile } from './mobile';
+import { ok, unsupported } from './util';
 
 const ID = 'pencere';
 const LABEL = 'Pencere';
@@ -13,11 +14,6 @@ const HOW = 'Sayfanın gördüğü alanı (`innerWidth`/`innerHeight`) ekranın 
 // - Chrome'da sayfa yakınlaştırması innerWidth'i (CSS px) küçültür ama screen.* aynı kalır → oran yanıltabilir, bu yüzden "tahmin".
 // - DevTools açıkken innerWidth/innerHeight küçülür (bu da aslında bir ipucu).
 // - Firefox resistFingerprinting açıkken screen = pencere boyutu raporlanır → hep "tam ekran" görünür.
-
-function isMobile(): boolean {
-  if (isIOSLike() || /Android|Mobi/.test(ua())) return true;
-  return mq('(pointer: coarse)') === true && mq('(hover: hover)') === false;
-}
 
 export function getPencere(): SignalResult {
   const iw = window.innerWidth;

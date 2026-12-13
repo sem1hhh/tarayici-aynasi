@@ -68,6 +68,12 @@ export const OFF_LINES: Record<string, string> = {
   islemci: 'Makinen ne kadar güçlü, bilmiyorum. Hesap makinesi de olabilir, süper bilgisayar da.',
   gpu: 'Ekran kartını artık göremiyorum. Oyuncu musun, Excel ustası mı, kimse bilmeyecek.',
   pil: 'Pilin bitiyor mu, şarjda mısın? Telefon kapanırsa beni suçlama.',
+  'guvenli-alan': 'Ekranın kenarını dosyadan çıkardım. Çentik varsa artık aranızda.',
+  'uygulama-ici': 'Linki hangi uygulamadan açtığını dosyadan sildim.',
+  'sistem-yazi': 'Sistem yazısının puntosu artık senin küçük sırrın.',
+  'mobil-surum': 'Telefonunun sürüm numarası artık bu dosyada yok.',
+  tutus: 'Sağ el, sol el? Artık ikisi de dosyanın dışında.',
+  okuma: 'Kaydırma temponu dosyadan sildim. İstersen bu cümleyi ağır çekimde oku.',
 };
 
 const OFF_FALLBACK = 'Bu bilgiyi elimden aldın; kalabalığın arasına bir adım daha geri döndün.';
