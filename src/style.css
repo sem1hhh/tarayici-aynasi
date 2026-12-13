@@ -1160,3 +1160,17 @@ a {
     width: auto;
   }
 }
+
+/* Geniş masaüstü: toast kalabalık panelinin hemen altında, aynı genişlikte; panelle birlikte kayar. */
+@media (min-width: 1200px) {
+  .toast {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: -1px;
+    right: -1px;
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+}

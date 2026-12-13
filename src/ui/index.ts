@@ -133,9 +133,9 @@ const SKELETON = `
   </div>
   <button type="button" class="crowd-mute" aria-pressed="false">Tümünü sustur</button>
   <p class="sr-only" aria-live="polite" data-crowd-live></p>
+  <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 </aside>
 
-<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 `;
 
 /** Dosya numarası: tarih + rastgele ek. Hiçbir yere gönderilmez, yalnızca dekor. */
