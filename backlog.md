@@ -26,3 +26,10 @@
 - Sansür şeridinin satır satır hali `1lh` birimine dayanıyor; iOS Safari < 16.4'te tek siyah blok (U).
 - Konum: ipinfo.io, tek istek, 3 sn timeout; kampüs ağında (ULAKNET) şehir yanlış çıkabilir — cümle temkinli (S2).
 - CLAUDE.md'deki "fetch olmamalı" kuralı, kullanıcının konum istisnasıyla çelişiyor; kural metni henüz güncellenmedi.
+
+## Devir notu (Codex'e, 14:05)
+1. Yayındaki son commit `eb9fcaa` (main, push edildi): gizli dosya kimliği + sansür şeritleri, çıkarım cümleleri, her sinyale özel `offLine`, 4 yeni sinyal, Türkçe yazma testi, ipinfo.io konum kartı (tek ağ isteği).
+2. Sözleşme `src/types.ts` (`offLine` zorunlu, `network?`); birleştirme `src/main.ts`'te (yerel sinyaller + `fetchKonum` + `mountTypingTest`, kalabalık yalnız görünen kartlarla daralır, bit oranıyla doğrusal ölçek).
+3. Doğrulama: `npm run build` temiz; headless Chrome 375px'te 15 kart, konum kartı ve yazma testi çiziliyor, JS hatası yok. Gerçek iPhone/Android/Safari/Firefox testi YAPILMADI.
+4. Başlatılmayanlar: yeni kontrol agent'ı turu; CLAUDE.md'deki "fetch olmamalı" kuralının konum istisnasına göre güncellenmesi (kullanıcı kararı bekliyor).
+5. Ajan raporları `reports/` altında (A, B, C, D, kontrol, F1, F2, S1, S2, U, T); bilinen riskler bu dosyanın yukarısında.
