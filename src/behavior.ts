@@ -104,10 +104,17 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
 
   // ---------- Sekme görünürlüğü ----------
   let hiddenAt: number | null = document.hidden ? now() : null;
+  let savedTitle: string | null = null;
   on(document, 'visibilitychange', () => {
     if (document.hidden) {
       hiddenAt = now();
+      if (savedTitle === null) savedTitle = document.title;
+      document.title = 'Geri dön, hâlâ buradayız.';
       return;
+    }
+    if (savedTitle !== null) {
+      document.title = savedTitle;
+      savedTitle = null;
     }
     // Geri döndü: gizli geçen süre hareketsizliğe sayılmasın.
     markActive();
