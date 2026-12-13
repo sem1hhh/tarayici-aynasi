@@ -2,6 +2,7 @@
 // Hiçbir veri saklanmaz/gönderilmez; izin isteyen API ve pano okuma yoktur. Toast çizimi UI'ın işidir,
 // burada yalnızca onToast(msg) çağrılır.
 
+import { text } from './copy/behaviorText';
 import { isMobile } from './signals/mobile';
 
 type Kind = 'wheel-touchpad' | 'wheel-mouse' | 'away' | 'resize' | 'zoom' | 'rotate' | 'copy' | 'idle';
@@ -58,9 +59,10 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
 
   const idleTimer = window.setInterval(() => {
     if (document.hidden || idleFired) return; // gizli sekmede sayma, tekrar tekrar sorma
-    if (now() - lastActivity >= IDLE_MS) {
+    const inactive = now() - lastActivity;
+    if (inactive >= IDLE_MS) {
       // Throttle yüzünden düşerse bir sonraki saniye tekrar dener.
-      if (emit('idle', 'Orada mısın?')) idleFired = true;
+      if (emit('idle', text.idle(Math.floor(inactive / 1000)))) idleFired = true;
     }
   }, IDLE_CHECK_MS);
   cleanups.push(() => window.clearInterval(idleTimer));
@@ -88,13 +90,13 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
       stepStreak = 0;
       softStreak++;
       if (!touchpadDone && softStreak >= TOUCHPAD_HITS) {
-        if (emit('wheel-touchpad', 'Kaydırman çok yumuşak, büyük ihtimalle touchpad.')) touchpadDone = true;
+        if (emit('wheel-touchpad', text.touchpad(Number(abs.toFixed(2))))) touchpadDone = true;
       }
     } else if (isStep) {
       softStreak = 0;
       stepStreak++;
       if (!mouseDone && stepStreak >= MOUSE_HITS) {
-        if (emit('wheel-mouse', 'Tık tık kaydırıyorsun. Büyük ihtimalle klasik bir fare tekerleği.')) mouseDone = true;
+        if (emit('wheel-mouse', text.mouse())) mouseDone = true;
       }
     } else {
       softStreak = 0;
@@ -116,13 +118,9 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     hiddenAt = null;
     if (away < AWAY_MIN_MS) return;
     const sec = Math.round(away / 1000);
-    let msg: string;
-    if (sec < 60) {
-      msg = `Nereye gittin? ${sec} saniye yoktun.`;
-    } else {
-      const min = Math.round(sec / 60);
-      msg = min >= 60 ? 'Nereye gittin? Bir saatten fazla yoktun. Özledik sanma.' : `Nereye gittin? ${min} dakika yoktun.`;
-    }
+    const msg = sec < 60 ? text.away(sec, 'second')
+      : sec < 3600 ? text.away(Math.floor(sec / 60), 'minute')
+        : text.away(Math.floor(sec / 3600), 'hour');
     emit('away', msg);
   });
 
@@ -184,7 +182,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
 
     if (rotated) {
       syncBase();
-      emit('rotate', 'Cihazı çevirdin. Ekran döndü, sen hâlâ aynı kişisin.');
+      emit('rotate', text.rotate(w, h));
       return;
     }
     if (mobile) {
@@ -194,12 +192,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     if (Math.abs(dpr - prevDpr) > 0.001) {
       // Sayfa zoom'u (ya da dpr'ı farklı bir monitöre geçiş): pencere küçültme/büyütme cümlesi söylenmez.
       syncBase();
-      emit(
-        'zoom',
-        dpr > prevDpr
-          ? 'Yakınlaştırdın sanırım. Yazılar büyüdü; biz de seni daha net görüyoruz.'
-          : 'Uzaklaştırdın sanırım. Geri çekilmek de seni gizlemez.',
-      );
+      emit('zoom', text.zoom(Number(dpr.toFixed(2)), dpr > prevDpr));
       return;
     }
     if (Math.abs(scale - prevScale) > 0.01) {
@@ -221,12 +214,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     }
     const grew = w * h > baseW * baseH;
     syncBase();
-    emit(
-      'resize',
-      grew
-        ? 'Pencereyi büyüttün. Daha iyi görmek için mi, daha iyi görünmek için mi?'
-        : 'Pencereyi küçültmek seni gizlemez.',
-    );
+    emit('resize', text.resize(w, h, grew));
   };
 
   on(window, 'resize', () => {
@@ -250,7 +238,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
   // ---------- Kopyalama ----------
   // Pano OKUNMAZ; yalnızca olayın gerçekleştiği bilinir.
   on(document, 'copy', () => {
-    emit('copy', 'Kopyaladın. Ne kopyaladığını da görebilirdim.');
+    emit('copy', text.copy());
   });
 
   let stopped = false;

@@ -8,6 +8,8 @@ import { startBehavior } from './behavior';
 import { createCrowd } from './crowd';
 import { mountUI } from './ui';
 import { mountTypingTest } from './typing';
+import { combinationLine } from './copy/combinations';
+import { variantSignal } from './copy/variants';
 
 // Birleştirme: sinyaller → kartlar + kalabalık; toggle → kalabalık; davranış → toast.
 // Kaynaklar farklı hızlarda gelir: yerel sinyaller, konum (tek ağ isteği), yazma testi.
@@ -26,6 +28,7 @@ const ui = mountUI(root, {
   onToggle(id, on) {
     if (on) off.delete(id);
     else off.add(id);
+    ui.showCombination(combinationLine(signals, off));
     updateCrowd();
   },
   onReveal(id) {
@@ -46,7 +49,8 @@ function updateCrowd() {
 // Yerel sinyaller gelmeden konum ya da yazma sonucu tek başına çizilmez.
 function refresh() {
   if (!base.length) return;
-  signals = [...base, ...mobileBehavior.values(), ...(konum ? [konum] : []), ...(yazma ? [yazma] : [])];
+  signals = [...base, ...mobileBehavior.values(), ...(konum ? [konum] : []), ...(yazma ? [yazma] : [])].map(variantSignal);
+  ui.showCombination(combinationLine(signals, off));
   ui.renderSignals(signals);
   updateCrowd();
 }
@@ -55,7 +59,7 @@ startBehavior((msg) => ui.showToast(msg));
 if (isMobile()) {
   startMobileBehavior((result) => {
     mobileBehavior.set(result.id, result);
-    ui.showToast(result.line);
+    ui.showToast(variantSignal(result).line);
     refresh();
   });
 }

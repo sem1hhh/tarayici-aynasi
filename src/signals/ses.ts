@@ -1,10 +1,11 @@
 // Sinyal: yüklü sentetik sesler (speechSynthesis.getVoices). Hiçbir ses KONUŞTURULMAZ, ağ isteği yok.
+import { text } from '../copy/sesText';
 import type { SignalResult } from '../types';
 
 const ID = 'ses';
-const LABEL = 'Sesler';
-const HOW = 'Tarayıcının sesli okuma özelliği (`speechSynthesis.getVoices()`), izin sormadan cihazda yüklü bütün sentetik seslerin adını ve dilini listeliyor. Bu liste işletim sistemine, tarayıcıya ve yüklü dil paketlerine göre değiştiği için ayırt edici.';
-const OFF = 'Seslerini sustum. Artık cihazın benim için dilsiz; kimseyle konuşmuyor.';
+const LABEL = text.label;
+const HOW = text.how;
+const OFF = text.off;
 const TIMEOUT_MS = 1200;
 
 // Tarayıcı farkları:
@@ -74,15 +75,15 @@ export async function getSes(): Promise<SignalResult> {
   try {
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
     if (!synth || typeof synth.getVoices !== 'function') {
-      return result(false, 'yok', 'Tarayıcının hiç sesi yok; sesli okuma bile bilmiyor. Seni dinlemeyen bir tarayıcı, gizlilik açısından fena değil.', 'tahmin', 1);
+      return result(false, text.yok, text.tarayicininHicSesi, 'tahmin', 1);
     }
     const voices = await waitVoices(synth);
     const n = voices.length;
     if (n === 0) {
       return result(
         false,
-        '0 ses',
-        'Ses listen boş geldi. Ya tarayıcın listeyi geç veriyor ya da büyük ihtimalle Linux\'ta ya da Android\'de sessiz bir kurulumdasın. Bu sefer kazandın.',
+        text.zeroVoices,
+        text.sesListenBos,
         'tahmin',
         1,
       );
@@ -94,31 +95,31 @@ export async function getSes(): Promise<SignalResult> {
     const msOnline = voices.filter((v) => /Microsoft.*Online/i.test(v.name)).length;
     const apple = voices.some((v) => APPLE_NOVELTY.test(v.name));
 
-    const raw = `${n} ses · ${langs.size} dil${hasTr ? ' · Türkçe var' : ''}`;
+    const raw = text.sesDil(n, langs.size, hasTr ? text.turkishAvailable : '');
     const trTail = hasTr
-      ? ' Aralarında Türkçe ses de var; demek ki dil paketini kurmuşsun ya da sistemin zaten Türkçe.'
-      : ' Türkçe ses yok gibi görünüyor; cihazın Türkçe okumayı bilmiyor.';
+      ? text.aralarindaTurkceSes
+      : text.turkceSesYok;
 
     let line: string;
     let share: number;
     if (msOnline >= 20) {
-      line = `Bilgisayarında ${n} ses var, çoğu Microsoft'un çevrimiçi sesleri. Büyük ihtimalle Edge kullanıyorsun; kimsenin kullanmadığı yüzlerce sesle birlikte.`;
+      line = text.bilgisayarindaSesVar(n);
       share = 0.05;
     } else if (apple || n >= 120) {
-      line = `Cihazında ${n} ses yüklü, içinde "Zarvox" gibi tuhaf olanlar da var. Bu büyük ihtimalle bir Apple cihazı ve bu liste neredeyse parmak izi kadar ayırt edici.`;
+      line = text.cihazindaSesYuklu(n);
       share = 0.2;
     } else if (google >= 5) {
-      line = `${n} ses var, ${google} tanesi Google'ın bulut sesleri. Büyük ihtimalle Chrome kullanıyorsun; Google sesini bile senin yerine buluta koymuş.`;
+      line = text.sesVarTanesi(n, google);
       share = 0.25;
     } else if (n <= 5) {
-      line = `Sadece ${n} ses var. Büyük ihtimalle Firefox ya da sade bir Windows/Linux kurulumu; sistemin pek konuşkan değil.`;
+      line = text.sadeceSesVar(n);
       share = 0.12;
     } else {
-      line = `Cihazında ${n} ses, ${langs.size} farklı dilde yüklü. Bu sayı ve isim listesi sanırım seni kalabalıktan epey ayırıyor.`;
+      line = text.cihazindaSesFarkli(n, langs.size);
       share = 0.06;
     }
     return result(true, raw, line + trTail, 'yuksek', share);
   } catch {
-    return result(false, 'yok', 'Seslerini saymaya çalıştım, tarayıcın ağzını açmadı. Bu turu sen aldın.', 'tahmin', 1);
+    return result(false, text.yok, text.sesleriniSaymayaCalistim, 'tahmin', 1);
   }
 }

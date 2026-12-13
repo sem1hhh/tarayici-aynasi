@@ -1,6 +1,7 @@
 // Yazma testi — isteğe bağlı, projenin özgün kısmı.
 // Yazılan metin yalnızca bellekte tutulur: ağ isteği yok, localStorage yok, pano okuma yok.
 
+import { text } from '../copy/typingUIText';
 import type { SignalResult } from '../types';
 import { buildOutcome, TARGET, TR_LETTERS, type Row, type TypingEvent, type TypingOutcome } from './analyze';
 import './typing.css';
@@ -44,17 +45,17 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   // --- Başlık ---------------------------------------------------------------
   const head = el('header', 'typing__head');
   head.append(
-    el('p', 'typing__kicker', 'Ek dosya · T-01 · İsteğe bağlı'),
-    Object.assign(el('h2', 'typing__title', 'Bir cümle yaz. Gerisini biz yazarız.'), { id: `${id}-title` }),
+    el('p', 'typing__kicker', text.ekDosyaT),
+    Object.assign(el('h2', 'typing__title', text.birCumleYaz), { id: `${id}-title` }),
     el(
       'p',
       'typing__lede',
-      'Aşağıdaki cümleyi yaz. Hızını, ritmini, kaç kez sildiğini ve en önemlisi Türkçe harflere nasıl davrandığını not edeceğiz. Yazdığın hiçbir yere gönderilmiyor.',
+      text.asagidakiCumleyiYaz,
     ),
   );
 
   const target = el('figure', 'typing__target');
-  const cap = el('figcaption', 'typing__label', 'Hedef cümle');
+  const cap = el('figcaption', 'typing__label', text.hedefCumle);
   const quote = el('p', 'typing__sentence');
   quote.lang = 'tr';
   renderTarget(quote);
@@ -64,7 +65,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   const form = el('form', 'typing__form');
   form.noValidate = true;
   form.autocomplete = 'off';
-  const label = el('label', 'typing__label', 'Buraya yaz');
+  const label = el('label', 'typing__label', text.burayaYaz);
   label.htmlFor = `${id}-input`;
   const input = el('input', 'typing__input');
   input.id = `${id}-input`;
@@ -81,16 +82,16 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   input.lang = 'tr';
 
   const actions = el('div', 'typing__actions');
-  const finishBtn = el('button', 'typing__btn typing__btn--primary', 'Bitir');
+  const finishBtn = el('button', 'typing__btn typing__btn--primary', text.bitir);
   finishBtn.type = 'submit';
-  const skipBtn = el('button', 'typing__btn typing__btn--ghost', 'Atla');
+  const skipBtn = el('button', 'typing__btn typing__btn--ghost', text.atla);
   skipBtn.type = 'button';
   actions.append(finishBtn, skipBtn);
 
   const status = el('p', 'typing__status');
   status.id = `${id}-status`;
   status.setAttribute('aria-live', 'polite');
-  status.textContent = 'Yazmaya başladığında ölçüm başlar. Enter, “Bitir” ya da cümle bitince 1 sn bekle.';
+  status.textContent = text.yazmayaBasladigindaOlcum;
 
   form.append(label, input, actions, status);
 
@@ -102,8 +103,8 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   // --- Atlandı ---------------------------------------------------------------
   const skipped = el('div', 'typing__skipped');
   skipped.hidden = true;
-  const skippedText = el('p', 'typing__lede', 'Atladın. Sorun değil; yazmadan da yeterince şey biliyoruz.');
-  const unskipBtn = el('button', 'typing__btn typing__btn--ghost', 'Yine de dene');
+  const skippedText = el('p', 'typing__lede', text.atladinSorunDegil);
+  const unskipBtn = el('button', 'typing__btn typing__btn--ghost', text.yineDeDene);
   unskipBtn.type = 'button';
   skipped.append(skippedText, unskipBtn);
 
@@ -136,7 +137,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
     result.replaceChildren();
     skipped.hidden = true;
     target.hidden = false;
-    status.textContent = 'Yazmaya başladığında ölçüm başlar. Enter, “Bitir” ya da cümle bitince 1 sn bekle.';
+    status.textContent = text.yazmayaBasladigindaOlcum;
   };
 
   // Not: Mobil sanal klavyeler (özellikle Android/Gboard) keydown'da key: 'Unidentified'
@@ -155,7 +156,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
       prevLen,
     });
     prevLen = len;
-    if (events.length === 1) status.textContent = 'Ölçülüyor…';
+    if (events.length === 1) status.textContent = text.olculuyor;
 
     window.clearTimeout(idleTimer);
     if ([...input.value].length >= [...TARGET].length) {
@@ -188,7 +189,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
     if (done) return;
     window.clearTimeout(idleTimer);
     if (events.length === 0 || input.value.trim() === '') {
-      status.textContent = 'Önce bir şey yazman gerek. Ya da “Atla”.';
+      status.textContent = text.onceBirSey;
       input.focus();
       return;
     }
@@ -206,7 +207,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
 
   function renderResult(outcome: TypingOutcome): void {
     result.replaceChildren();
-    const title = el('p', 'typing__kicker', 'Analiz · Gizli');
+    const title = el('p', 'typing__kicker', text.analizGizli);
     const list = el('dl', 'typing__rows');
     const lines: HTMLElement[] = [];
     for (const row of outcome.rows) list.append(renderRow(row, lines));
@@ -222,7 +223,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
       lines.push(chip);
     }
 
-    const again = el('button', 'typing__btn typing__btn--ghost', 'Tekrar dene');
+    const again = el('button', 'typing__btn typing__btn--ghost', text.tekrarDene);
     again.type = 'button';
     again.addEventListener('click', () => {
       reset();
@@ -231,7 +232,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
 
     result.append(title, list, letters, again);
     result.hidden = false;
-    status.textContent = 'Dosya kapandı.';
+    status.textContent = text.dosyaKapandi;
     reveal(lines);
   }
 

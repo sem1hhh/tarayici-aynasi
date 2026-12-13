@@ -1,0 +1,15 @@
+export const text = {
+  kesin: 'kesin',
+  yuksek: 'yüksek',
+  tahmin: 'tahmin',
+  switchLabel: (name: string) => `${name} sinyali`,
+  ham: 'HAM',
+  agIstegi1: 'AĞ İSTEĞİ: 1',
+  buBilgiIcin: 'Bu bilgi için sayfa bir ağ isteği attı. Diğer sinyallerin hiçbiri için istek yok.',
+  bunuNeredenBildim: 'Bunu nereden bildim?',
+  acik: 'açık',
+  kapali: 'kapalı',
+  buCikarimdanNe: 'Bu çıkarımdan ne kadar eminim',
+  okunamadi: 'okunamadı',
+  tarayicinBuBilgiyi: 'Tarayıcın bu bilgiyi vermedi',
+} as const;

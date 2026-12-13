@@ -385,6 +385,14 @@ a {
   min-width: 0;
 }
 
+.combination {
+  margin: 20px 0 0;
+  padding: 11px 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--paper);
+  font-size: 1.15rem;
+}
+
 .scan-status {
   margin: 22px 0 12px;
   font-family: var(--font-mono);
@@ -888,8 +896,7 @@ a {
     transform 0.2s ease;
 }
 
-.toast::before {
-  content: 'Gözlem · ';
+.toast-prefix {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.08em;

@@ -1,8 +1,9 @@
+import { text } from '../copy/isletimSistemiText';
 import type { SignalResult } from '../types';
 import { browser, ok, ua, unsupported, type Browser } from './util';
 
 const ID = 'isletim-sistemi';
-const LABEL = 'İşletim sistemi';
+const LABEL = text.label;
 
 // Tarayıcı farkları:
 // - `navigator.userAgentData` sadece Chromium'da (Chrome, Edge, Opera, Samsung) var. Safari ve Firefox'ta yok → User-Agent metnine düşüyoruz.
@@ -20,7 +21,7 @@ const OS_SHARE: Record<Exclude<OS, ''>, number> = {
 };
 
 const BROWSER_NAME: Record<Browser, string> = {
-  safari: 'Safari', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung Internet', opera: 'Opera', chrome: 'Chrome', bilinmiyor: 'bilinmeyen bir tarayıcı',
+  safari: 'Safari', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung Internet', opera: 'Opera', chrome: 'Chrome', bilinmiyor: text.bilinmeyenBirTarayici,
 };
 
 function fromUAData(): OS {
@@ -61,48 +62,48 @@ function combo(os: Exclude<OS, ''>, b: Browser): { line: string; bShare: number 
   const bn = BROWSER_NAME[b];
   switch (os) {
     case 'macOS':
-      if (b === 'safari') return { line: "Mac'te Safari: Apple ekosistemine tam teslimiyet. Büyük ihtimalle cebinde de bir iPhone var.", bShare: 0.5 };
-      if (b === 'chrome') return { line: "Mac'in içinde hazır Safari varken Chrome'u indirmişsin. Alışkanlık zor bırakılıyor; RAM de buna bir şey diyemiyor.", bShare: 0.4 };
-      if (b === 'firefox') return { line: "Mac'te Firefox. Varsayılanlara güvenmiyorsun; buna rağmen ben yine de buradayım.", bShare: 0.06 };
-      return { line: `Mac'te ${bn}. Kalabalığın gittiği yoldan gitmeyi sevmiyorsun, sanırım.`, bShare: 0.05 };
+      if (b === 'safari') return { line: text.macTeSafari, bShare: 0.5 };
+      if (b === 'chrome') return { line: text.macInIcinde, bShare: 0.4 };
+      if (b === 'firefox') return { line: text.macTeFirefox, bShare: 0.06 };
+      return { line: text.macTeKalabaligin(bn), bShare: 0.05 };
     case 'Windows':
-      if (b === 'edge') return { line: "Windows'ta Edge. Ya kurumsal bir bilgisayardasın ya da Microsoft'un ısrarına yenik düştün; büyük ihtimalle ilki.", bShare: 0.15 };
-      if (b === 'chrome') return { line: "Windows'ta Chrome: internetin en kalabalık köşesi. Saklanmak burada kolay olmalıydı; olmadı.", bShare: 0.7 };
-      if (b === 'firefox') return { line: "Windows'ta Firefox. Varsayılanı sorgulayan azınlıktasın; sistem güncellemesini de bir gün sorgularsın.", bShare: 0.07 };
-      return { line: `Windows'ta ${bn}. Sıradan seçim yapmıyorsun ama Windows yine de seni bekliyor: "Güncelleme birazdan".`, bShare: 0.08 };
+      if (b === 'edge') return { line: text.windowsTaEdge, bShare: 0.15 };
+      if (b === 'chrome') return { line: text.windowsTaChrome, bShare: 0.7 };
+      if (b === 'firefox') return { line: text.windowsTaFirefox, bShare: 0.07 };
+      return { line: text.windowsTaSiradan(bn), bShare: 0.08 };
     case 'iOS':
-      if (b === 'safari') return { line: "iPhone'da Safari. Varsayılanı hiç değiştirmemişsin; Apple bundan çok memnun.", bShare: 0.85 };
-      return { line: `iPhone'da ${bn} kullanıyorsun. Söylemesi ayıp, içi yine Safari motoru.`, bShare: 0.15 };
+      if (b === 'safari') return { line: text.iphoneDaSafari, bShare: 0.85 };
+      return { line: text.iphoneDaKullaniyorsun(bn), bShare: 0.15 };
     case 'Android':
-      if (b === 'samsung') return { line: 'Samsung Internet kullanıyorsun; büyük ihtimalle elinde bir Galaxy var ve varsayılanları kurcalamadın.', bShare: 0.2 };
-      if (b === 'chrome') return { line: "Android'de Chrome. Google seni zaten tanıyordu; ben sadece sıraya girdim.", bShare: 0.65 };
-      return { line: `Android'de ${bn}. Telefonunu kendine göre kurcalayanlardansın, sanırım.`, bShare: 0.15 };
+      if (b === 'samsung') return { line: text.samsungInternetKullaniyorsun, bShare: 0.2 };
+      if (b === 'chrome') return { line: text.androidDeChrome, bShare: 0.65 };
+      return { line: text.androidDeTelefonunu(bn), bShare: 0.15 };
     case 'Linux':
-      return { line: `Linux'ta ${bn}. Bunu birazdan bize kendin de söyleyecektin zaten.`, bShare: b === 'firefox' ? 0.4 : 0.5 };
+      return { line: text.linuxTaBunu(bn), bShare: b === 'firefox' ? 0.4 : 0.5 };
     case 'ChromeOS':
-      return { line: "Chromebook'tasın, büyük ihtimalle. Okuldan mı verdiler, yoksa bilerek mi aldın?", bShare: 1 };
+      return { line: text.chromebookTasinBuyuk, bShare: 1 };
     case 'iPadOS':
-      return { line: `iPad'de ${bn}. Demek dizi izlemek dışında da kullanılıyormuş.`, bShare: b === 'safari' ? 0.85 : 0.15 };
+      return { line: text.ipadDeDemek(bn), bShare: b === 'safari' ? 0.85 : 0.15 };
     case 'iPadOS?':
-      return { line: "Kendini Mac olarak tanıtıyorsun ama ekranın dokunmatik. Sanırım masaüstü kılığına girmiş bir iPad'desin.", bShare: 1 };
+      return { line: text.kendiniMacOlarak, bShare: 1 };
   }
 }
 
 export function getIsletimSistemi(): SignalResult {
   let os = fromUAData();
-  let source = 'Client Hints';
-  let how = 'Chromium tabanlı tarayıcılar platformu `navigator.userAgentData.platform` ile açıkça söylüyor; tarayıcının adını da User-Agent metninden okudum.';
+  let source: string = text.clientHints;
+  let how: string = text.chromiumTabanliTarayicilar;
   if (!os) {
     os = fromUA(ua());
-    source = 'User-Agent';
-    how = 'Tarayıcın her istekte kendini tanıtan bir User-Agent metni taşıyor (`navigator.userAgent`). İşletim sistemini de tarayıcını da o metinden tahmin ettim.';
+    source = text.userAgent;
+    how = text.tarayicinHerIstekte;
   }
   if (!os) {
-    return unsupported(ID, LABEL, 'İşletim sistemini çıkaramadım. Ya çok iyi saklanıyorsun ya da ben yetersizim.', how);
+    return unsupported(ID, LABEL, text.isletimSisteminiCikaramadim, how);
   }
   // iPad tespiti dokunma noktası sayısına dayanıyor → tahmin.
   if (os === 'iPadOS?') {
-    how += ' Mac gibi görünüp dokunmatik ekranı olan tek yaygın cihaz iPad olduğu için öyle tahmin ettim.';
+    how += text.macGibiGorunup;
   }
   const b = browser();
   const { line, bShare } = combo(os, b);

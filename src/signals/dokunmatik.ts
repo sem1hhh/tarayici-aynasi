@@ -1,10 +1,11 @@
+import { text } from '../copy/dokunmatikText';
 import type { SignalResult } from '../types';
 import { detectOS } from './isletimSistemi';
 import { mq, ok, unsupported } from './util';
 
 const ID = 'dokunmatik';
-const LABEL = 'Dokunmatik / fare';
-const HOW = 'CSS\'in `pointer` ve `hover` sorgularıyla ana işaretçinin parmak mı fare mi olduğunu, `navigator.maxTouchPoints` ile de ekranın kaç dokunuşu aynı anda algıladığını okudum; ekran genişliği ve işletim sistemiyle birleştirdim.';
+const LABEL = text.label;
+const HOW = text.how;
 
 // Tarayıcı farkları:
 // - pointer/hover sorguları Safari 9+, Chrome 41+, Firefox 64+.
@@ -23,33 +24,33 @@ export function getDokunmatik(): SignalResult {
     touch = 0;
   }
   if (coarse === null) {
-    return unsupported(ID, LABEL, 'Neyle gezindiğini anlayamadım. Belki de sesle komut veriyorsun.', HOW);
+    return unsupported(ID, LABEL, text.neyleGezindiginiAnlayamadim, HOW);
   }
-  const raw = `pointer: ${coarse ? 'coarse' : fine ? 'fine' : 'none'} · hover: ${hover ? 'var' : 'yok'} · ${touch} dokunma`;
+  const raw = text.pointerHoverDokunma(coarse ? 'coarse' : fine ? 'fine' : 'none', hover ? 'var' : 'yok', touch);
 
   const os = detectOS();
   const short = Math.min(screen?.width || 0, screen?.height || 0);
 
   if (coarse && !hover) {
     if (short && short < 500) {
-      return ok(ID, LABEL, raw, 'Parmakla geziyorsun ve ekran avuç içi kadar. Büyük ihtimalle bu cümleye başparmağınla kaydırarak geldin.', HOW, 'yuksek', 0.55);
+      return ok(ID, LABEL, raw, text.parmaklaGeziyorsunVe, HOW, 'yuksek', 0.55);
     }
-    return ok(ID, LABEL, raw, 'Parmakla geziyorsun ama ekran geniş: büyük ihtimalle bir tablet. Kanepe ve dizi de yakında olabilir.', HOW, 'tahmin', 0.06);
+    return ok(ID, LABEL, raw, text.parmaklaGeziyorsunAma, HOW, 'tahmin', 0.06);
   }
   if (fine && hover && (anyCoarse || touch > 0)) {
     if (os === 'iPadOS' || os === 'iPadOS?') {
-      return ok(ID, LABEL, raw, 'Dokunmatik ekran ve trackpad bir arada: iPad\'e klavye takmışsın, büyük ihtimalle. "Bu artık benim bilgisayarım" diyorsun.', HOW, 'tahmin', 0.02);
+      return ok(ID, LABEL, raw, text.dokunmatikEkranVe, HOW, 'tahmin', 0.02);
     }
     if (os === 'Windows') {
-      return ok(ID, LABEL, raw, 'Hem fare/touchpad hem dokunmatik ekran: büyük ihtimalle katlanabilen ya da dokunmatik bir Windows dizüstü. Ekranda parmak izi var mı, bakmayalım.', HOW, 'tahmin', 0.08);
+      return ok(ID, LABEL, raw, text.windowsHybrid, HOW, 'tahmin', 0.08);
     }
-    return ok(ID, LABEL, raw, 'Hem fare/touchpad var hem dokunmatik ekran, sanırım. Ekranda parmak izi var mı, bakmayalım.', HOW, 'tahmin', 0.08);
+    return ok(ID, LABEL, raw, text.hybrid, HOW, 'tahmin', 0.08);
   }
   if (fine && hover) {
     if (os === 'macOS') {
-      return ok(ID, LABEL, raw, "Dokunmatik ekran yok, fare ya da trackpad var. Mac'te büyük ihtimalle trackpad; iki parmakla kaydırıp üç parmakla uygulama değiştiriyorsun.", HOW, 'tahmin', 0.15);
+      return ok(ID, LABEL, raw, text.dokunmatikEkranYok, HOW, 'tahmin', 0.15);
     }
-    return ok(ID, LABEL, raw, 'Fare ya da touchpad var, dokunmatik ekran yok. Klasik bir masa başı insanısın; ekranında parmak izi bırakmazsın.', HOW, 'yuksek', 0.3);
+    return ok(ID, LABEL, raw, text.fareYaDa, HOW, 'yuksek', 0.3);
   }
-  return ok(ID, LABEL, raw, 'İşaretçin kararsız: ne tam dokunmatik ne tam fare. Sanırım kalem ya da kumanda gibi alışılmadık bir şey.', HOW, 'tahmin', 0.03);
+  return ok(ID, LABEL, raw, text.isaretcinKararsizNe, HOW, 'tahmin', 0.03);
 }

@@ -1,0 +1,15 @@
+export const text = {
+  label: 'Pencere',
+  how: 'Sayfanın gördüğü alanı (`innerWidth`/`innerHeight`) ekranın kullanılabilir alanıyla (`screen.availWidth`/`availHeight`) karşılaştırdım ve işletim sisteminle birleştirdim. Aradaki fark pencereyi nasıl açtığını ele veriyor.',
+  pencereniOlcemedimBelki: 'Pencereni ölçemedim. Belki de sonsuz büyüklükte bir penceren var.',
+  telefonuYaDa: 'Telefonu ya da tableti yan çevirmişsin. Video izlemeye ara verip bu sayfaya geldin, büyük ihtimalle; hemen dönersin.',
+  cihaziDikTutuyorsun: 'Cihazı dik tutuyorsun; büyük ihtimalle tek elle, başparmakla geziyorsun. Diğer elde ne var, çay mı?',
+  genislikTamAma: 'Genişlik tam ama yükseklik eksik. Büyük ihtimalle altta DevTools açık. Bizi mi inceliyorsun?',
+  macTePencereyi: "Mac'te pencereyi tam açmışsın. Yeşil düğmeye basanlardansın; başka uygulamalar seni bekleyebilir.",
+  pencereEkraniTamamen: "Pencere ekranı tamamen kaplıyor. Windows'ta 'büyüt' tuşu senin refleksin; görev çubuğu dışında hiçbir şey göremiyorsun.",
+  pencereTamGenislikte: 'Pencere tam genişlikte açık. Bütün dikkatin bizde; onur duyduk.',
+  ekraniTamOrtadan: 'Ekranı tam ortadan bölmüşsün; Windows\'un pencereyi kenara yapıştırma özelliğini seviyorsun. Diğer yarıda ne var, ders notu mu, dizi mi?',
+  pencereEkraninYarisi: 'Pencere ekranın yarısı kadar. Büyük ihtimalle ekranı ikiye bölmüşsün; diğer yarıda ders notu mu var, dizi mi?',
+  pencereyiElleBoyutlandirmissin: 'Pencereyi elle boyutlandırmışsın, tam açmamışsın. Yanda başka bir şey var ya da masaüstü ikonların görünsün istiyorsun, sanırım.',
+  pencereEkraninKucuk: 'Pencere ekranın küçük bir köşesi. Sanırım yanda asıl iş açık; bizi köşeye sıkıştırdın.',
+} as const;

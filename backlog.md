@@ -4,6 +4,8 @@
 - Gerçek cihaz testi: iOS Safari, Android Chrome, macOS Safari, Firefox (A, D). Hiçbir modül gerçek tarayıcıda elle denenmedi; sadece headless Chrome 375px duman testi yapıldı.
 - iOS Safari'de safe-area ve 100svh davranışı (D).
 - macOS'ta fare tekerleği kesirli deltaY üretip touchpad sanılabilir; cümle temkinli (B).
+- Mobil sinyaller: çentikli ve Dynamic Island'lı iPhone'larda dikey/yatay Safari, iOS sistem yazı boyutu değişimi ve Android'de daraltılmış User-Agent. Dört uygulamada linkin hangi tarayıcıyı açtığı ve uygulama etiketinin gerçekten gönderildiği kontrol edilmeli.
+- Gerçek telefonda beş kısa dokunuş, iki elle dengeli dokunma, farklı kaydırma tempoları, azaltılmış hareket ve düşük donanımda sahne akıcılığı denenmeli. Chrome emülasyonunda ana akış, 59 px güvenli alan, dört uygulama etiketi, sürüm, kombinasyon ve toggle doğrulandı.
 
 ## Bilinen kısıtlar
 - `share` oranları temsili, gerçek istatistikle kalibre edilmedi (A).

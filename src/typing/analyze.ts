@@ -1,9 +1,10 @@
 // Yazma testi — saf analiz fonksiyonları. DOM yok, ağ yok, saklama yok.
 // Hem tarayıcıda hem Node'da (scratch testleri) çalışır.
 
+import { text as copy } from '../copy/typingAnalysisText';
 import type { SignalResult } from '../types';
 
-export const TARGET = 'Pijamalı hasta yağız şoföre çabucak güvendi.';
+export const TARGET = copy.target;
 
 // Türkçe harf → ASCII karşılığı. Büyük harfler de var; 'İ'/'I' bilinçli olarak yok:
 // 'ı'nın büyüğü ASCII 'I' olduğu için büyük harfte ı/i ayrımı ölçülemez.
@@ -182,22 +183,22 @@ export interface TypingOutcome { result: SignalResult; rows: Row[]; tr: TrAnalys
 
 function joinTr(items: string[]): string {
   if (items.length <= 1) return items.join('');
-  return items.slice(0, -1).join(', ') + ' ve ' + items[items.length - 1];
+  return items.slice(0, -1).join(', ') + copy.and + items[items.length - 1];
 }
 
 function trLine(tr: TrAnalysis, touch: boolean): { line: string; share: number } {
   if (tr.judged === 0) {
     return {
-      line: 'Türkçe harflerin olduğu yerlere hiç uğramadın. Sanırım riske girmemeyi seviyorsun.',
+      line: copy.turkceHarflerinOldugu,
       share: 0.5,
     };
   }
   if (tr.ascii === 0) {
-    return { line: 'Büyük ihtimalle Türkçe klavye kullanıyorsun ve üşenmiyorsun.', share: 0.4 };
+    return { line: copy.buyukIhtimalleTurkce, share: 0.4 };
   }
   if (tr.ok === 0) {
     return {
-      line: "Türkçe klavye kullanmıyorsun ya da üşeniyorsun. 'Sofore cabucak guvendi' yazan biri olarak seni tanıdık.",
+      line: copy.turkceKlavyeKullanmiyorsun,
       share: 0.3,
     };
   }
@@ -208,38 +209,38 @@ function trLine(tr: TrAnalysis, touch: boolean): { line: string; share: number }
   const parts: string[] = [];
   if (ascL.length) {
     parts.push(
-      joinTr(ascL.map((l) => `${ACC[l.letter]} ${l.ascii > 1 ? 'hep ' : ''}${fold(l.letter)}`)) + ' yazdın',
+      copy.typed(joinTr(ascL.map((l) => copy.letterTyped(ACC[l.letter], l.ascii > 1, fold(l.letter))))),
     );
   }
   if (mixL.length) {
-    parts.push(joinTr(mixL.map((l) => LOC[l.letter])) + ' kararsız kaldın');
+    parts.push(copy.uncertain(joinTr(mixL.map((l) => LOC[l.letter]))));
   }
-  const head = okL.length ? `${joinTr(okL.map((l) => ACC[l.letter]))} bildin ama ` : '';
+  const head = okL.length ? copy.correct(joinTr(okL.map((l) => ACC[l.letter]))) : '';
   const tail = touch
-    ? 'büyük ihtimalle telefonda uzun basmaya üşeniyorsun.'
-    : 'sanırım o tuşları aramaya üşeniyorsun.';
+    ? copy.buyukIhtimalleTelefonda
+    : copy.sanirimOTuslari;
   return { line: `${head}${parts.join(', ')} — ${tail}`, share: 0.15 };
 }
 
 function rhythmText(cv: number | null): string {
-  if (cv === null) return 'Ölçecek kadar yazmadın.';
-  if (cv < 0.35) return 'Makine gibi ritmik. Büyük ihtimalle bu klavyeyle uzun süredir berabersiniz.';
-  if (cv < 0.75) return 'Dengeli bir ritim. Ne robot ne şair.';
-  return 'Düşünerek yazıyorsun; sanırım her harfi tek tek arıyorsun.';
+  if (cv === null) return copy.olcecekKadarYazmadin;
+  if (cv < 0.35) return copy.makineGibiRitmik;
+  if (cv < 0.75) return copy.dengeliBirRitim;
+  return copy.dusunerekYaziyorsunSanirim;
 }
 
 function speedText(wpm: number): string {
-  if (wpm === 0) return 'Hız ölçülemedi.';
-  if (wpm < 20) return 'Acele etmiyorsun. Ya dikkatlisin ya telefondasın.';
-  if (wpm < 45) return 'Ortalama bir hız. Kalabalığa karışırsın.';
-  if (wpm < 75) return 'Hızlısın; büyük ihtimalle günün çoğu klavye başında geçiyor.';
-  return 'Bu hız ya profesyonel ya da çok kahve.';
+  if (wpm === 0) return copy.hizOlculemedi;
+  if (wpm < 20) return copy.aceleEtmiyorsunYa;
+  if (wpm < 45) return copy.ortalamaBirHiz;
+  if (wpm < 75) return copy.hizlisinBuyukIhtimalle;
+  return copy.buHizYa;
 }
 
 function asciiSummary(tr: TrAnalysis): string {
   const wrong = tr.letters.filter((l) => l.ascii > 0).map((l) => `${l.letter}→${fold(l.letter)}${l.ascii > 1 ? ' ×' + l.ascii : ''}`);
   if (wrong.length) return wrong.join(', ');
-  return tr.judged ? `Türkçe harf ${tr.ok}/${tr.judged}` : 'Türkçe harf yok';
+  return tr.judged ? copy.turkceHarf(tr.ok, tr.judged) : copy.turkceHarfYok;
 }
 
 export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch: boolean }): TypingOutcome {
@@ -249,66 +250,66 @@ export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch
 
   let { line, share } = trLine(tr, opts.touch);
   if (text.trim().length < 3) {
-    line = 'Neredeyse hiçbir şey yazmadın. Sanırım gizemli kalmayı seçtin; bu da bir bilgi.';
+    line = copy.neredeyseHicbirSey;
     share = 0.5;
   } else if (metrics.pasted) {
-    line = 'Yapıştırdın, ayıp. Klavyen hakkında bildiğim tek şey: yapıştırmayı biliyor.';
+    line = copy.yapistirdinAyipKlavyen;
     share = 0.05;
   } else if (tr.similarity < 0.5) {
-    line = 'Bu o cümle değildi. Sanırım talimatları okumak senlik değil.';
+    line = copy.buOCumle;
     share = 0.2;
   } else if (metrics.autocorrected && tr.judged > 0) {
-    line += ' (Gerçi otomatik düzeltme araya girdi; bazı harfler büyük ihtimalle onun eseri.)';
+    line += copy.gerciOtomatikDuzeltme;
   }
 
   const rows: Row[] = [
-    { key: 'hiz', label: 'Hız', value: metrics.wpm ? `${metrics.wpm} wpm` : '—', note: speedText(metrics.wpm) },
+    { key: 'hiz', label: copy.hiz, value: metrics.wpm ? copy.wpm(metrics.wpm) : '—', note: speedText(metrics.wpm) },
     {
       key: 'ritim',
-      label: 'Ritim',
-      value: metrics.cv === null ? '—' : `CV ${metrics.cv.toFixed(2)}`,
+      label: copy.ritim,
+      value: metrics.cv === null ? '—' : copy.cv(metrics.cv.toFixed(2)),
       note: rhythmText(metrics.cv),
     },
     {
       key: 'silme',
-      label: 'Silme',
+      label: copy.silme,
       value: `${metrics.deletions}×`,
       note:
         metrics.deletions === 0
-          ? 'Hiç silmedin. Ya kusursuzsun ya da hataları umursamıyorsun.'
+          ? copy.hicSilmedinYa
           : metrics.deletions <= 3
-            ? 'Birkaç düzeltme. Makul.'
-            : 'Çok sildin. Sanırım içindeki editör hiç susmuyor.',
+            ? copy.birkacDuzeltmeMakul
+            : copy.cokSildinSanirim,
     },
     {
       key: 'durak',
       label: 'Duraksama',
-      value: `${metrics.pauses}× >0,8 sn`,
-      note: metrics.pauses === 0 ? 'Hiç durmadın.' : metrics.pauses <= 2 ? 'Birkaç kez durup düşündün.' : 'Sık sık durdun; cümle seni zorladı galiba.',
+      value: copy.pauses(metrics.pauses),
+      note: metrics.pauses === 0 ? copy.hicDurmadin : metrics.pauses <= 2 ? copy.birkacKezDurup : copy.sikSikDurdun,
     },
   ];
   if (metrics.pasted || metrics.autocorrected) {
     rows.push({
       key: 'hile',
-      label: 'Yardım',
-      value: metrics.pasted ? 'yapıştırma' : 'oto-düzeltme',
-      note: metrics.pasted ? 'Yapıştırdın, ayıp.' : 'Klavyen senin yerine düzeltme yaptı.',
+      label: copy.yardim,
+      value: metrics.pasted ? copy.yapistirma : copy.otoDuzeltme,
+      note: metrics.pasted ? copy.yapistirdinAyip : copy.klavyenSeninYerine,
     });
   }
-  rows.push({ key: 'turkce', label: 'Türkçe harfler', value: asciiSummary(tr), note: line });
+  rows.push({ key: 'turkce', label: copy.turkceHarfler, value: asciiSummary(tr), note: line });
 
-  const raw = `${metrics.wpm || '—'} wpm · ${metrics.deletions} silme · ${asciiSummary(tr)}`;
+  const raw = copy.wpmSilme(metrics.wpm || '—', metrics.deletions, asciiSummary(tr));
   const result: SignalResult = {
     id: 'yazma',
-    label: 'Yazma testi',
+    label: copy.yazmaTesti,
     supported: true,
     raw,
     line,
     how:
-      'Cümleyi yazarken her input olayının zamanını, silmeleri ve 0,8 saniyeden uzun duraksamaları ölçtüm; yazdığını hedef cümleyle harf harf hizalayıp ı, ğ, ş, ç, ö, ü yerine ASCII karşılıklarını yazıp yazmadığına baktım. Yazdığın metin hiçbir yere gönderilmedi, kaydedilmedi.',
+      copy.cumleyiYazarkenHer,
     confidence: 'tahmin',
     share,
-    offLine: 'Klavyenle aranda ne geçtiğini artık bilmiyorum.',
+    offLine: copy.klavyenleArandaNe,
   };
   return { result, rows, tr, metrics };
 }

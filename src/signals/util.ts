@@ -1,4 +1,5 @@
 // Sinyal modülünün ortak yardımcıları. Ağ isteği yok, DOM'a hiçbir şey eklenmez.
+import { text } from '../copy/utilText';
 import type { Confidence, SignalResult } from '../types';
 
 export type Browser = 'safari' | 'firefox' | 'edge' | 'samsung' | 'opera' | 'chrome' | 'bilinmiyor';
@@ -58,32 +59,32 @@ export function hhmm(d: Date): string {
  * böylece hiçbir dalda boş kalmaz. Listede olmayan id'ler (başka modüller) son parametreyle kendi cümlesini verebilir.
  */
 export const OFF_LINES: Record<string, string> = {
-  dil: 'Artık hangi dilde rüya gördüğünü bilmiyorum.',
-  'saat-dilimi': 'Uyuyor musun, çalışıyor musun? Artık emin değilim.',
-  'isletim-sistemi': 'Mac mi Windows mu? Artık yorum kavgası bile çıkaramam.',
-  ekran: 'Hangi cihazı aldığını artık bilmiyorum. Ucuz muydu pahalı mı, aramızda kalsın.',
-  pencere: 'Pencereni ne kadar açtığını göremiyorum. Perdeyi çektin.',
-  'karanlik-mod': 'Gece kuşu musun, gündüz insanı mı? Ekranının rengi artık sır.',
-  dokunmatik: 'Parmakla mı fareyle mi geziyorsun, artık sadece hayal ediyorum.',
-  islemci: 'Makinen ne kadar güçlü, bilmiyorum. Hesap makinesi de olabilir, süper bilgisayar da.',
-  gpu: 'Ekran kartını artık göremiyorum. Oyuncu musun, Excel ustası mı, kimse bilmeyecek.',
-  pil: 'Pilin bitiyor mu, şarjda mısın? Telefon kapanırsa beni suçlama.',
-  'guvenli-alan': 'Ekranın kenarını dosyadan çıkardım. Çentik varsa artık aranızda.',
-  'uygulama-ici': 'Linki hangi uygulamadan açtığını dosyadan sildim.',
-  'sistem-yazi': 'Sistem yazısının puntosu artık senin küçük sırrın.',
-  'mobil-surum': 'Telefonunun sürüm numarası artık bu dosyada yok.',
-  tutus: 'Sağ el, sol el? Artık ikisi de dosyanın dışında.',
-  okuma: 'Kaydırma temponu dosyadan sildim. İstersen bu cümleyi ağır çekimde oku.',
+  dil: text.artikHangiDilde,
+  'saat-dilimi': text.uyuyorMusunCalisiyor,
+  'isletim-sistemi': text.macMiWindows,
+  ekran: text.hangiCihaziAldigini,
+  pencere: text.pencereniNeKadar,
+  'karanlik-mod': text.geceKusuMusun,
+  dokunmatik: text.parmaklaMiFareyle,
+  islemci: text.makinenNeKadar,
+  gpu: text.ekranKartiniArtik,
+  pil: text.pilinBitiyorMu,
+  'guvenli-alan': text.ekraninKenariniDosyadan,
+  'uygulama-ici': text.linkiHangiUygulamadan,
+  'sistem-yazi': text.sistemYazisininPuntosu,
+  'mobil-surum': text.telefonununSurumNumarasi,
+  tutus: text.sagElSol,
+  okuma: text.kaydirmaTemponuDosyadan,
 };
 
-const OFF_FALLBACK = 'Bu bilgiyi elimden aldın; kalabalığın arasına bir adım daha geri döndün.';
+const OFF_FALLBACK = text.buBilgiyiElimden;
 
 export function offLineFor(id: string, override?: string): string {
   return override || OFF_LINES[id] || OFF_FALLBACK;
 }
 
 /** Desteklenmeyen / okunamayan sinyal: bilinmeyen bilgi kalabalığı daraltmaz (share: 1). */
-export function unsupported(id: string, label: string, line: string, how: string, raw = 'yok', offLine?: string): SignalResult {
+export function unsupported(id: string, label: string, line: string, how: string, raw: string = text.yok, offLine?: string): SignalResult {
   return { id, label, supported: false, raw, line, how, confidence: 'tahmin', share: 1, offLine: offLineFor(id, offLine) };
 }
 
@@ -115,6 +116,6 @@ export function guard(id: string, label: string, fn: () => SignalResult, offLine
   try {
     return fn();
   } catch {
-    return unsupported(id, label, 'Bunu okumaya çalışırken tarayıcın elimden aldı. Şimdilik sen kazandın.', 'Okuma sırasında tarayıcı hata verdi; bu yüzden bu sinyal hakkında bir şey söylemiyorum.', 'yok', offLine);
+    return unsupported(id, label, text.bunuOkumayaCalisirken, text.okumaSirasindaTarayici, text.yok, offLine);
   }
 }

@@ -1,5 +1,6 @@
 // Ek sinyaller: ziyaret hafızası, referrer, sesler, kamera/mikrofon varlığı. Ağ isteği YOK.
 // Konum (tek ağ isteği) ayrı tutulur ve ayrıca çağrılır: fetchKonum().
+import { text } from '../copy/extraText';
 import type { SignalResult } from '../types';
 import { getZiyaret } from './ziyaret';
 import { getReferrer } from './referrer';
@@ -11,12 +12,12 @@ function fallback(id: string, label: string): SignalResult {
     id,
     label,
     supported: false,
-    raw: 'yok',
-    line: 'Bunu okumaya çalışırken tarayıcın elimden aldı. Şimdilik sen kazandın.',
-    how: 'Okuma sırasında tarayıcı hata verdi; bu yüzden bu sinyal hakkında bir şey söylemiyorum.',
+    raw: text.yok,
+    line: text.bunuOkumayaCalisirken,
+    how: text.okumaSirasindaTarayici,
     confidence: 'tahmin',
     share: 1,
-    offLine: 'Zaten bir şey bilmiyordum; şimdi resmen de bilmiyorum.',
+    offLine: text.zatenBirSey,
   };
 }
 
@@ -38,11 +39,11 @@ async function safeAsync(id: string, label: string, fn: () => Promise<SignalResu
 
 /** [ziyaret, referrer, ses, cihazlar] — hiç throw etmez. */
 export async function collectExtraSignals(): Promise<SignalResult[]> {
-  const ziyaret = safeSync('ziyaret', 'Ziyaret hafızası', getZiyaret);
-  const referrer = safeSync('referrer', 'Nereden geldin', getReferrer);
+  const ziyaret = safeSync('ziyaret', text.ziyaretHafizasi, getZiyaret);
+  const referrer = safeSync('referrer', text.neredenGeldin, getReferrer);
   const [ses, cihazlar] = await Promise.all([
-    safeAsync('ses', 'Sesler', getSes),
-    safeAsync('cihazlar', 'Kamera / mikrofon', getCihazlar),
+    safeAsync('ses', text.sesler, getSes),
+    safeAsync('cihazlar', text.kameraMikrofon, getCihazlar),
   ]);
   return [ziyaret, referrer, ses, cihazlar];
 }

@@ -1,0 +1,16 @@
+export const text = {
+  label: 'Ziyaret hafızası',
+  how: 'İlk geldiğinde tarayıcına (localStorage) küçük bir not bıraktım: kaç kez geldin, ilk ve son ne zaman. Not sunucuya gitmiyor ama sen silene kadar bu tarayıcıda duruyor; çerez temizlemek bu yüzden işe yarar.',
+  off: 'Hafızamı kapattın. Bundan sonra her gelişin ilk buluşmamız gibi; ben de seni ilk kez görüyormuş gibi yaparım.',
+  birDakikaBile: 'Bir dakika bile dayanamadın; sayfayı yeniledin, değil mi?',
+  dahaDakikaOnce: (min: string | number) => `Daha ${min} dakika önce buradaydın. Bir şey mi unuttun?`,
+  sonGelisindenBu: (h: string | number) => `Son gelişinden bu yana ${h} saat geçmiş; aklından çıkmamışım.`,
+  gunSonraGeri: (d: string | number) => `${d} gün sonra geri döndün. Özlemişsin sanırım.`,
+  gunSonraGeldin: (d: string | number) => `${d} gün sonra geldin. Ben de seni unuttum sanıyordum, ama not defterim unutmamış.`,
+  metin1Ziyaret: '1. ziyaret',
+  ilkKezGeldin: 'İlk kez geldin. Artık seni hatırlayacağım.',
+  yineGeldinBu: (n: string | number, deger2: string | number) => `Yine geldin. Bu senin ${n}. ziyaretin. ${deger2}`,
+  artikMudavimSayilirsin: ' Artık müdavim sayılırsın.',
+  erisilemedi: 'erişilemedi',
+  seniHatirlamakIcin: 'Seni hatırlamak için tarayıcına not bırakmaya çalıştım, izin vermedi. Ya gizli moddasın ya da çerezleri kapatmışsın; her durumda unutulmaya kararlısın.',
+} as const;
