@@ -4,8 +4,8 @@ import type { SignalResult } from '../types';
 
 const ID = 'cihazlar';
 const LABEL = 'Kamera / mikrofon';
-const HOW = '`navigator.mediaDevices.enumerateDevices()` izin istemeden cihazındaki kamera ve mikrofon türlerini listeliyor. İsimleri ve sayıları gizli kalıyor ama "var mı, yok mu" sorusunun cevabı ortada. Hiçbirini açmadım.';
-const OFF = 'Kamerana ve mikrofonuna bakmayı bıraktım. Artık bant yapıştırmana gerek yok, en azından benim için.';
+const HOW = '`navigator.mediaDevices.enumerateDevices()` izin sormadan cihazındaki kamera ve mikrofon türlerini listeliyor. Marka model gizli ama "var mı, yok mu" sorusu kabak gibi ortada. Rahat ol, hiçbirini açmadım.';
+const OFF = 'Kamerana da mikrofonuna da gözümü yumdum. Bant yapıştırmana gerek kalmadı, en azından benden yana.';
 const TIMEOUT_MS = 1000;
 
 // Tarayıcı farkları (izin VERİLMEMİŞKEN):
@@ -44,16 +44,16 @@ export async function getCihazlar(): Promise<SignalResult> {
     const raw = [cam ? 'kamera: var' : 'kamera: görünmüyor', mic ? 'mikrofon: var' : 'mikrofon: görünmüyor'].join(' · ');
 
     if (cam && mic) {
-      return result(true, raw, 'En az bir kameran ve bir mikrofonun var. Merak etme, açmadım; sadece orada durduklarını biliyorum. Büyük ihtimalle dizüstü ya da telefondasın.', 'yuksek', 0.7);
+      return result(true, raw, 'Kamera da var, mikrofon da. Korkma açmadım; sadece karşımda durduklarını biliyorum. Bahse girerim dizüstü ya da telefondasın.', 'yuksek', 0.7);
     }
     if (mic) {
-      return result(true, raw, 'Mikrofonun var ama kamera görünmüyor. Büyük ihtimalle kamerasız bir masaüstündesin ya da kamerayı söken temkinli birisin.', 'tahmin', 0.15);
+      return result(true, raw, 'Mikrofon hazır ama kamera ortada yok. Ya kamerasız masaüstündesin ya da fişini çeken temkinli tayfadansın.', 'tahmin', 0.15);
     }
     if (cam) {
-      return result(true, raw, 'Kameran var ama mikrofon görünmüyor. Konuşmadan izleyen tiplerdensin sanırım; ya da tarayıcın listeyi yarım verdi.', 'tahmin', 0.03);
+      return result(true, raw, 'Kamera var, mikrofon kayıp. Toplantılarda hep sessizde takılanlardansın, yanılıyorsam söyle; ya da tarayıcın yarım söyledi.', 'tahmin', 0.03);
     }
     // Boş liste: Safari'de izin verilmemişken normal. "Yok" demek kendinden emin bir yanlış olurdu.
-    return result(false, 'liste boş', 'Tarayıcın kamera ya da mikrofon göstermedi. Gerçekten yok mu, yoksa izin vermeden söylemiyor mu (Safari böyle yapar) bilemiyorum.', 'tahmin', 1);
+    return result(false, 'liste boş', 'Tarayıcın ne kamera gösterdi ne mikrofon. Güzel, bu koruma açık. Takdir ettim (ya da gerçekten ikisi de yok).', 'tahmin', 1);
   } catch {
     return result(false, 'yok', 'Kamera ve mikrofon listesine uzandım, tarayıcın elime vurdu. Haklı da.', 'tahmin', 1);
   }

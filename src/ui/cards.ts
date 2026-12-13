@@ -67,12 +67,12 @@ export function createCard(
   rawKey.setAttribute('aria-hidden', 'true');
   const raw = make('code', 'redact raw-value');
   const netStamp = make('span', 'stamp stamp--net', 'AĞ İSTEĞİ: 1');
-  netStamp.title = 'Bu bilgi için sayfa bir ağ isteği attı. Diğer sinyallerin hiçbiri için istek yok.';
+  netStamp.title = 'Sadece bu kart için dışarı tek bir istek attık. Kalan bütün sinyaller sıfır ağ isteğiyle okundu.';
   rawRow.append(rawKey, raw, netStamp);
 
   const how = make('details', 'card-how');
   const howText = make('p', 'card-how-text');
-  how.append(make('summary', undefined, 'Bunu nereden bildim?'), howText);
+  how.append(make('summary', undefined, 'Bunu nereden bildin?'), howText);
 
   li.append(head, line, lineOff, rawRow, how);
 
@@ -118,7 +118,7 @@ export function createCard(
     if (next.supported) {
       badge.textContent = CONFIDENCE_LABEL[next.confidence];
       badge.className = `badge badge--${next.confidence}`;
-      badge.title = 'Bu çıkarımdan ne kadar eminim';
+      badge.title = 'Bu tahminden ne kadar eminim';
     } else {
       badge.textContent = 'okunamadı';
       badge.className = 'badge badge--none';

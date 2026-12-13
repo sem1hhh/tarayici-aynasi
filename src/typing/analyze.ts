@@ -188,16 +188,16 @@ function joinTr(items: string[]): string {
 function trLine(tr: TrAnalysis, touch: boolean): { line: string; share: number } {
   if (tr.judged === 0) {
     return {
-      line: 'Türkçe harflerin olduğu yerlere hiç uğramadın. Sanırım riske girmemeyi seviyorsun.',
+      line: 'Türkçe harflerin yanına bile yaklaşmamışsın. Riske girmemek de bir strateji tabii.',
       share: 0.5,
     };
   }
   if (tr.ascii === 0) {
-    return { line: 'Büyük ihtimalle Türkçe klavye kullanıyorsun ve üşenmiyorsun.', share: 0.4 };
+    return { line: 'Türkçe klavye kullanıyorsun, üstelik noktasına virgülüne üşenmiyorsun.', share: 0.4 };
   }
   if (tr.ok === 0) {
     return {
-      line: "Türkçe klavye kullanmıyorsun ya da üşeniyorsun. 'Sofore cabucak guvendi' yazan biri olarak seni tanıdık.",
+      line: "Ya klavyen İngilizce ya da noktaları koymaya fena üşeniyorsun. \"Sofore cabucak guvendi\" ekolünden olduğunu kaydettik.",
       share: 0.3,
     };
   }
@@ -222,18 +222,18 @@ function trLine(tr: TrAnalysis, touch: boolean): { line: string; share: number }
 }
 
 function rhythmText(cv: number | null): string {
-  if (cv === null) return 'Ölçecek kadar yazmadın.';
-  if (cv < 0.35) return 'Makine gibi ritmik. Büyük ihtimalle bu klavyeyle uzun süredir berabersiniz.';
-  if (cv < 0.75) return 'Dengeli bir ritim. Ne robot ne şair.';
-  return 'Düşünerek yazıyorsun; sanırım her harfi tek tek arıyorsun.';
+  if (cv === null) return 'Bu kadarla hız ölçülmez ki.';
+  if (cv < 0.35) return 'Metronom gibi ritmik. Bu klavyeyle epey mesainiz var, bahse girerim.';
+  if (cv < 0.75) return 'Gayet dengeli bir ritim. Ne robot ne acemi.';
+  return 'Tane tane yazıyorsun; tuşlarla yeni tanışıyorsunuz galiba.';
 }
 
 function speedText(wpm: number): string {
-  if (wpm === 0) return 'Hız ölçülemedi.';
-  if (wpm < 20) return 'Acele etmiyorsun. Ya dikkatlisin ya telefondasın.';
-  if (wpm < 45) return 'Ortalama bir hız. Kalabalığa karışırsın.';
-  if (wpm < 75) return 'Hızlısın; büyük ihtimalle günün çoğu klavye başında geçiyor.';
-  return 'Bu hız ya profesyonel ya da çok kahve.';
+  if (wpm === 0) return 'Hız çıkmadı.';
+  if (wpm < 20) return 'Hiç acelen yok. Ya aşırı dikkatlisin ya da telefondan yazıyorsun.';
+  if (wpm < 45) return 'Tam kıvamında, ortalama hız. Kalabalığın içinde kaybolursun.';
+  if (wpm < 75) return 'Bayağı hızlısın; günün yarısı klavyede geçiyor, yanılıyorsam söyle.';
+  return 'Bu hız ya ciddi meslek alışkanlığı ya da üçüncü kahve.';
 }
 
 function asciiSummary(tr: TrAnalysis): string {
@@ -249,16 +249,16 @@ export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch
 
   let { line, share } = trLine(tr, opts.touch);
   if (text.trim().length < 3) {
-    line = 'Neredeyse hiçbir şey yazmadın. Sanırım gizemli kalmayı seçtin; bu da bir bilgi.';
+    line = 'İki harf basıp bıraktın. Gizemli takılmayı seviyorsun; bunu da not ettik.';
     share = 0.5;
   } else if (metrics.pasted) {
-    line = 'Yapıştırdın, ayıp. Klavyen hakkında bildiğim tek şey: yapıştırmayı biliyor.';
+    line = 'Kopyala-yapıştır ha? Ayıp. Klavyen hakkında tek bildiğim: Ctrl+V tuşları sağlam.';
     share = 0.05;
   } else if (tr.similarity < 0.5) {
-    line = 'Bu o cümle değildi. Sanırım talimatları okumak senlik değil.';
+    line = 'Biz başka cümle vermiştik sanki. Talimat okumak pek sana göre değil, tuttu mu?';
     share = 0.2;
   } else if (metrics.autocorrected && tr.judged > 0) {
-    line += ' (Gerçi otomatik düzeltme araya girdi; bazı harfler büyük ihtimalle onun eseri.)';
+    line += ' (Gerçi otomatik düzeltme yetişmiş; birkaç harfin hakkını ona verelim.)';
   }
 
   const rows: Row[] = [
@@ -275,16 +275,16 @@ export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch
       value: `${metrics.deletions}×`,
       note:
         metrics.deletions === 0
-          ? 'Hiç silmedin. Ya kusursuzsun ya da hataları umursamıyorsun.'
+          ? 'Tek silme bile yok. Ya çok iyisin ya da yanlış harf umurunda değil.'
           : metrics.deletions <= 3
-            ? 'Birkaç düzeltme. Makul.'
-            : 'Çok sildin. Sanırım içindeki editör hiç susmuyor.',
+            ? 'Ufak tefek düzeltmeler. İnsani seviye.'
+            : 'Backspace tuşu yoruldu. İçindeki mükemmeliyetçi hiç susmuyor, değil mi?',
     },
     {
       key: 'durak',
       label: 'Duraksama',
       value: `${metrics.pauses}× >0,8 sn`,
-      note: metrics.pauses === 0 ? 'Hiç durmadın.' : metrics.pauses <= 2 ? 'Birkaç kez durup düşündün.' : 'Sık sık durdun; cümle seni zorladı galiba.',
+      note: metrics.pauses === 0 ? 'Nefessiz yazdın.' : metrics.pauses <= 2 ? 'Arada birkaç kez durup düşündün.' : 'Epey takıldın; şoförlü cümle terletti galiba.',
     },
   ];
   if (metrics.pasted || metrics.autocorrected) {
@@ -292,7 +292,7 @@ export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch
       key: 'hile',
       label: 'Yardım',
       value: metrics.pasted ? 'yapıştırma' : 'oto-düzeltme',
-      note: metrics.pasted ? 'Yapıştırdın, ayıp.' : 'Klavyen senin yerine düzeltme yaptı.',
+      note: metrics.pasted ? 'Yapıştırdın, yakaladım.' : 'Klavyen arkandan toparlamış.',
     });
   }
   rows.push({ key: 'turkce', label: 'Türkçe harfler', value: asciiSummary(tr), note: line });
@@ -305,10 +305,10 @@ export function buildOutcome(typed: string, events: TypingEvent[], opts: { touch
     raw,
     line,
     how:
-      'Cümleyi yazarken her input olayının zamanını, silmeleri ve 0,8 saniyeden uzun duraksamaları ölçtüm; yazdığını hedef cümleyle harf harf hizalayıp ı, ğ, ş, ç, ö, ü yerine ASCII karşılıklarını yazıp yazmadığına baktım. Yazdığın metin hiçbir yere gönderilmedi, kaydedilmedi.',
+      'Her tuş vuruşunun zamanını, silmelerini ve 0,8 saniyeyi aşan duraksamalarını ölçtüm; ı, ğ, ş, ç, ö, ü harflerini üşenip düzleştirmiş misin diye baktım. Yazdıkların hiçbir yere gitmedi, tarayıcından dışarı adım atmadı.',
     confidence: 'tahmin',
     share,
-    offLine: 'Klavyenle aranda ne geçtiğini artık bilmiyorum.',
+    offLine: 'Klavyenle arandaki sırrı sildim, artık bilmiyorum.',
   };
   return { result, rows, tr, metrics };
 }

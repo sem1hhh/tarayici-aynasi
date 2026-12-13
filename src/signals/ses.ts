@@ -3,8 +3,8 @@ import type { SignalResult } from '../types';
 
 const ID = 'ses';
 const LABEL = 'Sesler';
-const HOW = 'Tarayıcının sesli okuma özelliği (`speechSynthesis.getVoices()`), izin sormadan cihazda yüklü bütün sentetik seslerin adını ve dilini listeliyor. Bu liste işletim sistemine, tarayıcıya ve yüklü dil paketlerine göre değiştiği için ayırt edici.';
-const OFF = 'Seslerini sustum. Artık cihazın benim için dilsiz; kimseyle konuşmuyor.';
+const HOW = 'Sesli okuma özelliği (`speechSynthesis.getVoices()`) izin sormadan cihazdaki bütün sentetik sesleri döküyor. Her sistemde ve tarayıcıda farklı olduğu için tam bir parmak izi.';
+const OFF = 'Bütün sesleri susturdum. Cihazın artık benim için çıt çıkarmıyor.';
 const TIMEOUT_MS = 1200;
 
 // Tarayıcı farkları:
@@ -96,25 +96,25 @@ export async function getSes(): Promise<SignalResult> {
 
     const raw = `${n} ses · ${langs.size} dil${hasTr ? ' · Türkçe var' : ''}`;
     const trTail = hasTr
-      ? ' Aralarında Türkçe ses de var; demek ki dil paketini kurmuşsun ya da sistemin zaten Türkçe.'
-      : ' Türkçe ses yok gibi görünüyor; cihazın Türkçe okumayı bilmiyor.';
+      ? ' İçinde Türkçe ses de var; dil paketini kurmuşsun ya da sistemin zaten Türkçe.'
+      : ' Türkçe ses yok; cihazın Türkçe okumaya hiç hevesli değilmiş.';
 
     let line: string;
     let share: number;
     if (msOnline >= 20) {
-      line = `Bilgisayarında ${n} ses var, çoğu Microsoft'un çevrimiçi sesleri. Büyük ihtimalle Edge kullanıyorsun; kimsenin kullanmadığı yüzlerce sesle birlikte.`;
+      line = `Cihazında tam ${n} ses var, çoğu Microsoft'un bulut sesleri. Edge kullanıyorsun, bahse girerim; kimsenin açmadığı yüzlerce sesle birlikte.`;
       share = 0.05;
     } else if (apple || n >= 120) {
-      line = `Cihazında ${n} ses yüklü, içinde "Zarvox" gibi tuhaf olanlar da var. Bu büyük ihtimalle bir Apple cihazı ve bu liste neredeyse parmak izi kadar ayırt edici.`;
+      line = `Sisteminde ${n} ses yüklü, aralarında "Zarvox" gibi robot sesleri bile var. Bu kesin bir Apple cihazı; liste de parmak izi gibi sırıtıyor.`;
       share = 0.2;
     } else if (google >= 5) {
-      line = `${n} ses var, ${google} tanesi Google'ın bulut sesleri. Büyük ihtimalle Chrome kullanıyorsun; Google sesini bile senin yerine buluta koymuş.`;
+      line = `Toplam ${n} ses var, ${google} tanesi Google'ın bulutundan. Chrome\'dasın, yanılıyorsam söyle; Google sesini bile buluta taşımış.`;
       share = 0.25;
     } else if (n <= 5) {
-      line = `Sadece ${n} ses var. Büyük ihtimalle Firefox ya da sade bir Windows/Linux kurulumu; sistemin pek konuşkan değil.`;
+      line = `Sadece ${n} ses çıktı. Firefox ya da sade bir Windows/Linux bu; makinen pek geveze değilmiş.`;
       share = 0.12;
     } else {
-      line = `Cihazında ${n} ses, ${langs.size} farklı dilde yüklü. Bu sayı ve isim listesi sanırım seni kalabalıktan epey ayırıyor.`;
+      line = `Cihazında ${langs.size} dilden ${n} ses duruyor. Bu kadro seni kalabalıktan fena halde ayırıyor.`;
       share = 0.06;
     }
     return result(true, raw, line + trTail, 'yuksek', share);

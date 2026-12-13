@@ -8,7 +8,7 @@ export function isMobile(): boolean {
 
 const SAFE_AREA = 'guvenli-alan';
 const SAFE_LABEL = 'Çentik / Dynamic Island';
-const SAFE_HOW = 'CSS env(safe-area-inset-top) ve yan boşlukları ölçer. Bunlar tarayıcının içerik için ayırdığı alanı gösterir; çentik ile Dynamic Island arasındaki farkı söylemez.';
+const SAFE_HOW = 'CSS `env(safe-area-inset-top)` ve yan boşlukları ölçtüm. İçeriğin kaçtığı alanı gösteriyor; çentik mi Dynamic Island mı ayrımını yapmıyor.';
 
 export function getSafeArea(): SignalResult {
   return guard(SAFE_AREA, SAFE_LABEL, () => {
@@ -23,7 +23,7 @@ export function getSafeArea(): SignalResult {
     if (reserve === 0 || !Number.isFinite(reserve)) {
       return unsupported(SAFE_AREA, SAFE_LABEL, 'Tarayıcı kesik için boşluk bildirmedi. Çentik burada ipucu bırakmadı.', SAFE_HOW, raw);
     }
-    const line = 'Ekranının tepesinde bir ada var. Tarayıcın bile onun etrafından dolaşıyor.';
+    const line = 'Ekranının tepesinde koca bir ada var. Tarayıcın bile saygısından etrafından dolaşıyor.';
     return ok(SAFE_AREA, SAFE_LABEL, raw, line, SAFE_HOW, 'tahmin', 0.4);
   });
 }
@@ -40,7 +40,7 @@ const APPS: InApp[] = [
 function getInAppBrowser(): SignalResult {
   const id = 'uygulama-ici';
   const label = 'Uygulama içi tarayıcı';
-  const how = 'Tarayıcının User-Agent metnindeki uygulama işaretini aradım. Bazı uygulamalar sistem tarayıcısını açar ya da kendi işaretini eklemez.';
+  const how = 'User-Agent metninin içinde uygulamanın bıraktığı izi yakaladım. Bazı uygulamalar normal tarayıcıya atar ya da izini gizler.';
   const value = ua();
   const app = APPS.find(({ marker }) => marker.test(value));
   if (!app) return unsupported(id, label, 'User-Agent uygulama adı vermedi. Kimden geldiğin bu kayıtta sır.', how);
@@ -51,7 +51,7 @@ function getInAppBrowser(): SignalResult {
 function getSystemTextSize(): SignalResult {
   const id = 'sistem-yazi';
   const label = 'Sistem yazı boyutu';
-  const how = 'Görünmez bir öğeye font: -apple-system-body uygulayıp tarayıcının hesapladığı CSS piksel değerini okudum. Tarayıcı sistem tercihini sayfaya yansıtıyorsa ölçüm değişir.';
+  const how = 'Görünmez bir metne `font: -apple-system-body` verip çıkan CSS pikselini ölçtüm. Telefonunda yazıyı büyüttüysen bu ölçüm hemen ele veriyor.';
   if (!CSS.supports('font', '-apple-system-body')) {
     return unsupported(id, label, 'Sistem yazı boyutunu Safari saklamış olabilir. Dosyayı hangi puntoda okuyorsun, sır.', how);
   }
@@ -65,8 +65,8 @@ function getSystemTextSize(): SignalResult {
   }
   const raw = `${size} px`;
   const line = size > 17
-    ? 'Telefonunda yazıları büyütmüşsün. Gözlüğü takmaya üşeniyorsun.'
-    : `iOS sistem yazısını ${raw} olarak ölçtüm. Dosyanın puntosu bile bir ipucu.`;
+    ? 'Telefonunda yazıları büyütmüşsün. Gözlüğü takmaya üşeniyorsun, itiraf et.'
+    : `iOS sistem yazın tam ${raw}. Yazı boyutu bile senin hakkında konuşuyor.`;
   return ok(id, label, raw, line, how, 'yuksek', size === 17 ? 0.7 : 0.15);
 }
 
@@ -108,8 +108,8 @@ async function getMobileVersion(): Promise<SignalResult> {
   // Safari 26+ dondurulmuş OS alanı gönderir. Version belirteci sürüm ailesini verir.
   const safariFamily = safari && Number(safari.split('.')[0]) >= 26 && Number(userAgentIOS?.split('.')[0] ?? 0) < 26;
   const how = safariFamily
-    ? 'Safari işletim sistemi alanını dondurduğu için User-Agent metnindeki Safari sürümünü kullandım. Güncellik kıyası ana sürüm ailesine dayanıyor.'
-    : 'iOS sürümünü User-Agent metninden, Android sürümünü User-Agent ya da cihazda okunan User-Agent Client Hints bilgisinden aldım. Güncellik kıyası ana sürüm ailesine dayanıyor.';
+    ? 'Safari sistem sürümünü dondurduğu için User-Agent\'taki Safari sürümüne baktım. Güncellik hesabını ana sürüm üzerinden yaptım.'
+    : 'iOS sürümünü User-Agent\'tan, Android sürümünü User-Agent ya da Client Hints\'ten çektim. Güncellik hesabını ana sürüm üzerinden yaptım.';
   const version = apple ? (safariFamily ? safari : userAgentIOS) : await androidVersion(userAgent);
   if (!version) return unsupported(id, label, `${os} sürüm numarasını saklamış. Bu haneye dosyada boşluk bıraktım.`, how, os);
   const raw = `${os} ${version}`;
@@ -117,8 +117,8 @@ async function getMobileVersion(): Promise<SignalResult> {
   // Aralık 2026 güncel ana sürümleri: iOS/iPadOS 27, Android 17.
   const current = major >= (apple ? 27 : 17);
   const line = current
-    ? `${raw}. Güncellemeleri ertelemeyenlerdensin. Nadir bir tür.`
-    : `${raw}'desin. 'Daha sonra hatırlat'a epey basmışsın.`;
+    ? `${raw} çıkmış, hemen kurmuşsun. Güncellemeyi ertelemeyen nadir insanlardansın. Helal olsun.`
+    : `Hâlâ ${raw}'desin. "Daha sonra hatırlat" tuşunu aşındırmışsın.`;
   return ok(id, label, raw, line, how, safariFamily ? 'tahmin' : 'yuksek', 0.2);
 }
 
@@ -139,10 +139,10 @@ export function getGrip(left: number, right: number, center: number): SignalResu
   const dominant = count / total >= 0.7;
   const raw = `${total} dokunuş · sol ${left} · sağ ${right} · orta ${center}`;
   const line = dominant
-    ? `${rightHand ? 'Sağ' : 'Sol'} başparmağınla geziyorsun. Telefon ${side} elinde; ${rightHand ? 'sol' : 'sağ'} elin ne yapıyor?`
-    : `İlk ${total} dokunuşun dağıldı: sol ${left}, sağ ${right}, orta ${center}. Hangi el dosyayı tutuyor, şimdilik belirsiz.`;
+    ? `${rightHand ? 'Sağ' : 'Sol'} başparmağınla geziyorsun, yanılıyorsam söyle. Telefon ${side} elde; ${rightHand ? 'sol' : 'sağ'} elinde çay mı var?`
+    : `İlk ${total} dokunuşun dağıldı: sol ${left}, sağ ${right}, orta ${center}. Hangi elinle tuttuğunu henüz yakalayamadım, iki el de devrede galiba.`;
   return ok('tutus', 'Telefonu tutuş', raw, line,
-    'Tek parmakla kısa dokunuşların ekranın hangi tarafına düştüğünü saydım. Uzanma yönü elini kesin olarak göstermez; ortadaki dokunuşları ayrı saydım.',
+    'Kısa dokunuşlarının ekranın sağına mı soluna mı düştüğünü saydım. Kesin kanıt değil elbette; ortadaki dokunuşları ayrı tuttum.',
     'tahmin', dominant ? (rightHand ? 0.65 : 0.2) : 1);
 }
 
@@ -205,11 +205,11 @@ export function getReadingPace(pixelsPerSecond: number, viewportHeight: number):
   const slow = screensPerSecond < 0.55;
   const raw = `${speed} px/sn`;
   const line = fast && measured
-    ? `Okumuyorsun, tarıyorsun. ${(measured.duration / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saniyede ${measured.cards} kart geçtin.`
+    ? `Okumuyorsun, bildiğin tarıyorsun. ${(measured.duration / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saniyede ${measured.cards} kart uçurdun; acelen ne?`
     : slow
-      ? 'Her satırı okuyorsun. Sözleşmeleri de böyle okusan keşke.'
-      : `Saniyede ${speed} piksel. Büyük ihtimalle göz gezdirirken bazı satırlarda duruyorsun.`;
+      ? 'Satır satır, tane tane okuyorsun. Kullanıcı sözleşmelerini de böyle okusan keşke.'
+      : `Saniyede ${speed} piksel tempo. Göz gezdirip beğendiğin yerde fren yapıyorsun, tuttu mu?`;
   return ok('okuma', 'Kaydırma temposu', raw, line,
-    'Dokunarak kaydırdığın süreyi, sayfa hızını ve ekranın üstünden geçen kartları ölçtüm. Okuma tarzı, bu ölçümlere dayanan bir tahmin.',
+    'Kaydırma süreni, piksel hızını ve kaç kart geçtiğini ölçtüm. Okuma huyunu bu sayılardan tahmin ettim.',
     'tahmin', fast ? 0.35 : slow ? 0.25 : 0.4);
 }

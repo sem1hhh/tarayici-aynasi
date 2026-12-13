@@ -4,7 +4,7 @@ import { browser, isIOSLike, isNight, nowParts, ok, unsupported } from './util';
 
 const ID = 'pil';
 const LABEL = 'Pil';
-const HOW = 'Chromium tabanlı tarayıcılar (Chrome, Edge, Opera) `navigator.getBattery()` ile pil yüzdesini ve şarjda olup olmadığını izin sormadan veriyor; ben de bunu saatle birleştirdim. Safari ve Firefox bunu gizlilik için kapattı.';
+const HOW = 'Chromium tarayıcılar `navigator.getBattery()` ile pil yüzdesini ve şarj durumunu izin sormadan söylüyor; saatle birleştirdim. Safari ve Firefox bu kapıyı gizlilik için kapattı.';
 
 // Tarayıcı farkları:
 // - Safari (macOS + iOS) ve Firefox'ta getBattery yok → espri.
@@ -20,12 +20,12 @@ interface BatteryLike {
 const TIMEOUT_MS = 1000;
 
 function noBatteryLine(): string {
-  if (isIOSLike()) return 'iPhone ve iPad\'de bütün tarayıcılar Safari motoruyla çalışıyor ve pilini benden saklıyor. Bu konuda benden öndesin.';
+  if (isIOSLike()) return 'iPhone ve iPad\'de tüm tarayıcılar Safari motoru kullanıyor ve pilini benden saklıyor. Güzel, bu koruma açık. Takdir ettim.';
   switch (browser()) {
     case 'safari':
-      return 'Safari pilini benden saklıyor. Bu konuda benden öndesin.';
+      return 'Safari pilini göstermiyor. Helal olsun, bu turu sen aldın.';
     case 'firefox':
-      return 'Firefox pil bilgisini yıllar önce kapattı. Bu konuda benden öndesin.';
+      return 'Firefox pil bilgisini yıllar önce kapattı. İyi hamle, benden bir adım öndesin.';
     default:
       return 'Tarayıcın pil durumunu söylemiyor. Bu konuda benden öndesin.';
   }
@@ -53,25 +53,25 @@ export async function getPil(): Promise<SignalResult> {
 
     if (b.charging && p >= 100) {
       if (os === 'macOS') {
-        return ok(ID, LABEL, raw, "Pil dolu ve hâlâ prizde. Ya fişten hiç çekilmeyen bir MacBook ya da pili hiç olmayan bir masaüstü Mac; ikisi de masaya kök salmış, büyük ihtimalle.", HOW, 'tahmin', 0.2);
+        return ok(ID, LABEL, raw, "Pil yüzde yüz ve hâlâ prizde. Ya fişten hiç çekilmeyen bir MacBook ya da masaüstü Mac; ikisi de masaya kök salmış.", HOW, 'tahmin', 0.2);
       }
-      return ok(ID, LABEL, raw, 'Pil hep dolu, hep şarjda: büyük ihtimalle pili olmayan bir masaüstü. Kablo senin yaşam biçimin.', HOW, 'tahmin', 0.3);
+      return ok(ID, LABEL, raw, 'Pil hep dolu, kablo hep takılı: masaüstü bilgisayar bu, bahse girerim. Priz senin en yakın arkadaşın.', HOW, 'tahmin', 0.3);
     }
     if (b.charging) {
-      if (night) return ok(ID, LABEL, raw, 'Gece ve şarjdasın. Büyük ihtimalle yataktasın ve kablo tam yetiyor; uyumadan önce son tur.', HOW, 'tahmin', 0.1);
-      if (workHours) return ok(ID, LABEL, raw, 'Mesai saatinde şarjdasın. Büyük ihtimalle ofis masasında ya da prizli bir kafe köşesindesin.', HOW, 'tahmin', 0.15);
-      return ok(ID, LABEL, raw, 'Şarjdasın. Büyük ihtimalle priz yakınında bir yere yerleşmişsin; kalkmaya niyetin yok.', HOW, 'tahmin', 0.2);
+      if (night) return ok(ID, LABEL, raw, 'Gece vakti şarjdasın. Yatakta kablonun yetiştiği tarafa dönmüş son tura çıkıyorsun, itiraf et.', HOW, 'tahmin', 0.1);
+      if (workHours) return ok(ID, LABEL, raw, 'Mesai saatinde prizdesin. Ofis masasında ya da kafenin prizli köşesini kapmışsın, tuttu mu?', HOW, 'tahmin', 0.15);
+      return ok(ID, LABEL, raw, 'Şarja takılısın. Prizin yanına kamp kurmuşsun, yakın zamanda kalkmaya niyetin yok.', HOW, 'tahmin', 0.2);
     }
     if (p <= 20) {
-      if (night) return ok(ID, LABEL, raw, 'Gece, pil bitmek üzere ve şarja takmamışsın. Kablo öbür odada, büyük ihtimalle; kalkmaya da üşeniyorsun.', HOW, 'tahmin', 0.05);
-      return ok(ID, LABEL, raw, 'Pil kırmızıya yaklaşıyor ve kablo yok. Bu sayfayı bitirmeye yeter; sonra priz avına çıkarsın, sanırım.', HOW, 'tahmin', 0.1);
+      if (night) return ok(ID, LABEL, raw, 'Gece vakti pil can çekişiyor ama kablo yok. Şarj aleti öbür odada, kalkmaya da üşeniyorsun, yanılıyorsam söyle.', HOW, 'tahmin', 0.05);
+      return ok(ID, LABEL, raw, 'Pil kırmızıya göz kırpıyor ve priz yok. Bu sayfayı bitirirsin de sonra priz avı başlar.', HOW, 'tahmin', 0.1);
     }
     if (p <= 50) {
-      return ok(ID, LABEL, raw, 'Pil yarıdan az, şarjda değilsin. Büyük ihtimalle prizsiz bir köşedesin; sınıf, kafe ya da kanepe.', HOW, 'tahmin', 0.2);
+      return ok(ID, LABEL, raw, 'Pil yarıyı geçmiş, kablo da yok. Prizsiz bir köşedesin; sınıf, kafe ya da kanepe, tuttu mu?', HOW, 'tahmin', 0.2);
     }
     return ok(ID, LABEL, raw, night
-      ? 'Gece ama pil hâlâ dolgun ve kablo yok. Bugün cihazı pek kullanmamışsın, ya da gün yeni başladı senin için.'
-      : 'Pil dolgun, kablo yok. Hareket halindesin ya da kanepedesin, büyük ihtimalle; priz umurunda değil.', HOW, 'tahmin', 0.3);
+      ? 'Gece olmuş ama pilin hâlâ dolgun ve kablosuzsun. Bugün cihazı pek yormamışsın ya da senin gün yeni başlıyor.'
+      : 'Pilin keyfi yerinde, kablo da yok. Özgürce geziyorsun, priz şu an umurunda bile değil.', HOW, 'tahmin', 0.3);
   } catch {
     return unsupported(ID, LABEL, 'Pilini okumaya çalıştım, tarayıcın elime vurdu. Bu konuda benden öndesin.', HOW);
   }

@@ -3,7 +3,7 @@ import { isIOSLike, ok, unsupported } from './util';
 
 const ID = 'dil';
 const LABEL = 'Dil ve klavye';
-const HOW = 'Tarayıcın tercih ettiği dilleri `navigator.languages` ile söylüyor. Chrome ve Edge ayrıca `navigator.keyboard.getLayoutMap()` ile hangi tuşun hangi harfi yazdığını izin sormadan veriyor; klavye düzenini oradan, saat dilimini de `Intl` ile okudum.';
+const HOW = 'Tarayıcın bildiği dilleri `navigator.languages` ile sıraya diziyor. Chrome ve Edge bir de \`navigator.keyboard.getLayoutMap()\` ile tuş düzenini izin sormadan veriyor; saat dilimini de \`Intl\` ile ekledim.';
 
 // Tarayıcı farkları:
 // - iOS Safari çoğu zaman tek dil döndürür (sadece sistem dili), masaüstü Chrome tüm listeyi verir.
@@ -92,44 +92,44 @@ export async function getDil(): Promise<SignalResult> {
   if (uniq > 1) share *= 0.6; // ek diller kombinasyonu daraltır (temsili)
 
   if (first === 'tr' && kb === 'us') {
-    line = 'Türkçe konuşuyorsun ama klavyen İngiliz. ş yerine s yazanlardansın büyük ihtimalle.';
+    line = 'Dilin Türkçe ama klavyen İngilizce. İtiraf et, mesajlarda "ş" yerine "s" basıp geçiyorsun.';
     share *= 0.2;
   } else if (kb === 'trF') {
-    line = 'F klavye! Ya on parmak yazıyorsun ya da başkası bilgisayarına dokunamasın istiyorsun. Nadir bir türsün.';
+    line = 'F klavye mi?! Ya on parmak şov yapıyorsun ya da kimse bilgisayarına dokunamasın diye tuzak kurdun. Neslin tükenmek üzere, kıymetini bil.';
     share *= 0.05;
   } else if (first === 'tr' && kb === 'trQ' && hasEn) {
-    line = 'Türkçe Q klavye, tarayıcıda yedek İngilizce. Arama kutusuna İngilizce, mesajlara Türkçe yazıyorsun, sanırım.';
+    line = 'Türkçe Q klavye, yedekte de İngilizce duruyor. Google\'a İngilizce sorup WhatsApp\'ta Türkçe dertleşiyorsun, tuttu mu?';
     conf = 'yuksek';
     share *= 0.8;
   } else if (first === 'tr' && kb === 'trQ') {
-    line = 'Klavyen de tarayıcın da yalnızca Türkçe. İngilizce sitelere "Çevir" tuşuyla giriyorsun, büyük ihtimalle.';
+    line = 'Klavyen de tarayıcın da baştan sona Türkçe. İngilizce site açınca sağ tık "Türkçeye çevir" refleksin var, bahse girerim.';
     conf = 'yuksek';
   } else if (hasTr && (kb === 'qwertz' || kb === 'azerty')) {
-    line = `Türkçe biliyorsun ama klavyen ${KB_NAME[kb]} düzeninde. Büyük ihtimalle gurbettesin ya da laptopu yurt dışından aldın; "ğ" için her seferinde dua ediyorsun.`;
+    line = `Türkçe konuşuyorsun ama klavyen ${KB_NAME[kb]}. Ya gurbettesin ya da laptopu bavulda getirdin; her "ğ" lazım olduğunda iç çekiyorsun.`;
     share *= 0.1;
   } else if (first === 'en' && kb === 'trQ') {
-    line = 'Tarayıcın İngilizce ama klavyen Türkçe Q. Menüleri İngilizce okuyup "ğ" ile yazıyorsun; kimliğini klavyen ele verdi.';
+    line = 'Tarayıcın İngilizce ama klavyen Türkçe Q. "Menüler İngilizce olsun" demişsin ama "ğ" seni ele verdi.';
     share *= 0.3;
   } else if (first === 'tr' && hasEn) {
-    line = 'Tarayıcın Türkçe ama yedekte İngilizce bekliyor. Dizilere altyazısız başlayıp yarıda altyazıyı açanlardansın, sanırım.';
+    line = 'Tarayıcın Türkçe, kenarda da İngilizce bekliyor. Diziye altyazısız başlayıp beşinci dakikada Türkçe altyazıyı açıyorsun, yanılıyorsam söyle.';
   } else if (first === 'tr' && uniq === 1 && isIOSLike()) {
     // iOS Safari çoğu zaman yalnızca ilk dili verir → "sadece Türkçe biliyorsun" demiyoruz.
-    line = 'Telefonun Türkçe konuşuyor. Siri\'ye de Türkçe kızıyorsun, büyük ihtimalle; iOS bana ikinci dilini söylemedi, ben de sormadım.';
+    line = 'Telefonun tamamen Türkçe konuşuyor. Siri\'ye de Türkçe söyleniyorsun, bahse girerim; iOS ikinci dili sakladı ama olsun.';
   } else if (first === 'tr' && uniq === 1) {
-    line = 'Tarayıcın sadece Türkçe biliyor. Çeviri eklentisi en yakın arkadaşın, büyük ihtimalle.';
+    line = 'Tarayıcında sadece Türkçe var. Çeviri eklentisi senin en sadık dostun, iddiasına varım.';
   } else if (first === 'tr') {
-    line = `Tarayıcın Türkçe, yedekte ${langName(bases.find((b) => b !== 'tr')!)} var. Büyük ihtimalle o dili okulda değil, hayatta öğrendin.`;
+    line = `Türkçe başrolde, yedekte ${langName(bases.find((b) => b !== 'tr')!)} var. Onu okul kitabından değil, hayattan öğrendin, değil mi?`;
   } else if (first === 'en' && hasTr) {
-    line = "Menüler İngilizce ama listede Türkçe de var. 'Ayarlar İngilizce olunca daha profesyonel' ekolündensin, sanırım.";
+    line = "Menüler İngilizce ama listede Türkçe de saklı. \"İngilizce kullanınca daha havalı duruyor\" tayfasındansın, itiraf et.";
   } else if (first === 'en' && inTr) {
     line = "Tarayıcın sadece İngilizce ama saatin Türkiye'yi gösteriyor. Ya buraya yeni geldin ya da \"cihazım İngilizce olsun\" diyenlerdensin; büyük ihtimalle ikincisi.";
     share *= 0.5;
   } else if (first === 'en') {
-    line = 'Tarayıcın İngilizce, saatin de Türkiye dışında. Bu Türkçe sayfaya nasıl düştün bilmiyorum; çeviri eklentine selam söyle.';
+    line = 'Tarayıcın İngilizce, saatin de Türkiye dışı. Bu Türkçe sayfaya hangi rüzgâr attı seni, çeviri eklentine selam!';
   } else if (hasTr) {
-    line = `Tarayıcının ilk dili ${langName(first)}, ama Türkçe de listede. Büyük ihtimalle iki dünya arasında yaşıyorsun.`;
+    line = `İlk dilin ${langName(first)}, Türkçe de hemen arkasında. İki dünya arasında mekik dokuyorsun, yanılıyorsam söyle.`;
   } else {
-    line = `Tarayıcın ${langName(first)} öncelikli. Bu Türkçe sayfanın en nadir ziyaretçilerindensin, büyük ihtimalle.`;
+    line = `Tarayıcın ${langName(first)} diye bağırıyor. Bu Türkçe sayfanın en nadir misafiri sensin, hoş geldin.`;
   }
 
   const langs = list.slice(0, 4).join(', ') + (list.length > 4 ? ', …' : '');

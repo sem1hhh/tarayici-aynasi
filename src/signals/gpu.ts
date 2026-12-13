@@ -4,7 +4,7 @@ import { browser, ok, unsupported } from './util';
 
 const ID = 'gpu';
 const LABEL = 'Ekran kartı';
-const HOW = 'Görünmez bir WebGL tuvali açıp `WEBGL_debug_renderer_info` uzantısıyla ekran kartının adını sordum, sonra işletim sisteminle birleştirdim. Tuvali sayfaya eklemedim, işim bitince de kapattım.';
+const HOW = 'Görünmez bir WebGL tuvali açıp `WEBGL_debug_renderer_info` ile ekran kartının adını sordum, sonra sisteminle eşleştirdim. Tuvali ekrana bile çizmedim, işim bitince hemen kapattım.';
 
 // Tarayıcı farkları:
 // - Safari (macOS + iOS) renderer'ı çoğu zaman sadece "Apple GPU" diye maskeler.
@@ -115,46 +115,46 @@ export function getGpu(): SignalResult {
 
   if (/^Apple GPU$/i.test(name)) {
     // Safari Intel Mac'te de "Apple GPU" diyebilir → çip neslini iddia etmiyoruz.
-    if (os === 'iOS') return ok(ID, LABEL, raw, "Safari ekran kartının adını saklıyor, ama iPhone'da zaten tek seçenek var: Apple'ın kendi çipi. Gizlilik başarılı, sürpriz yok.", HOW, 'yuksek', 0.17);
-    if (os === 'iPadOS' || os === 'iPadOS?') return ok(ID, LABEL, raw, "Safari çipin adını saklıyor; iPad'de zaten Apple'ın kendi çipinden başkası olmaz. Model sende kalsın.", HOW, 'yuksek', 0.03);
-    return ok(ID, LABEL, raw, 'Safari ekran kartının adını "Apple GPU" diye bulanıklaştırıyor. Bir Apple cihazında olduğun belli; hangisi olduğu değil. Bu turu Safari kazandı.', HOW, 'yuksek', 0.1);
+    if (os === 'iOS') return ok(ID, LABEL, raw, "Safari ekran kartının adını saklamış ama iPhone'da başka ne olacak, Apple çipi tabii. Güzel çaba Safari, ama sürpriz bozulmadı.", HOW, 'yuksek', 0.17);
+    if (os === 'iPadOS' || os === 'iPadOS?') return ok(ID, LABEL, raw, "Safari çip adını gizlemiş; iPad'de zaten Apple'dan başkası olmaz. Tam modeli sende kalsın, hak ettin.", HOW, 'yuksek', 0.03);
+    return ok(ID, LABEL, raw, 'Safari ekran kartını "Apple GPU" diye yuvarlıyor. Apple cihazdasın ama hangisi sır. Güzel koruma, bu eli Safari aldı.', HOW, 'yuksek', 0.1);
   }
   if (!name || /^(WebKit WebGL|Mozilla|Generic|Disabled)/i.test(name)) {
-    return ok(ID, LABEL, raw, 'Ekran kartın kimliğini vermedi. Tarayıcın seni korumuş, tebrikler; ben de bu sefer boş döndüm.', HOW, 'tahmin', 0.3);
+    return ok(ID, LABEL, raw, 'Ekran kartın ağzını bıçak açmıyor. Güzel, bu koruma açık. Takdir ettim, ben boş döndüm.', HOW, 'tahmin', 0.3);
   }
   if (/SwiftShader|llvmpipe|Software|Basic Render/i.test(name)) {
-    return ok(ID, LABEL, raw, 'Grafikler ekran kartıyla değil, yazılımla çiziliyor. Büyük ihtimalle sanal makinedesin ya da donanım hızlandırma kapalı; ikisi de şüpheli.', HOW, 'tahmin', 0.02);
+    return ok(ID, LABEL, raw, 'Grafikleri ekran kartı değil yazılım çiziyor. Ya sanal makinedesin ya donanım hızlandırmayı kapattın; ikisi de hafif şüpheli.', HOW, 'tahmin', 0.02);
   }
   const m = name.match(/Apple M(\d+)\s*(Pro|Max|Ultra)?/i);
   if (m) {
     const tier = (m[2] || '').toLowerCase();
     const line = tier === 'max' || tier === 'ultra'
-      ? `${m[2]} sınıfı bir Apple çipi. Video mu kurguluyorsun, yoksa alırken "en iyisi olsun" mu dedin?`
+      ? `${m[2]} sınıfı Apple çipi mi o? Gerçekten kurgu mu yapıyorsun, yoksa alırken "en pahalısı olsun" mu dedin?`
       : tier === 'pro'
-        ? 'Pro sınıfı bir Apple çipi. Fan sesi duymadan derleme ya da kurgu yapıyorsun, büyük ihtimalle.'
-        : "Taban model bir Apple M çipi. Büyük ihtimalle MacBook Air ya da iMac; mantıklı alışveriş, sessiz makine.";
+        ? 'Pro sınıfı bir Apple çipi, güzel makine bu arada. Fan sesi duymadan kod derleyip hava atıyorsun, yanılıyorsam söyle.'
+        : "Taban model bir Apple M çipi. MacBook Air ya da iMac kokusu var; mantıklı harcama, sessiz keyif.";
     return ok(ID, LABEL, raw, line, HOW, fuzzy ? 'tahmin' : tier ? 'yuksek' : 'tahmin', tier ? 0.02 : 0.05);
   }
   if (/RTX|GTX|Radeon RX|Arc A|Arc B/i.test(name)) {
     const fresh = /RTX\s*(40|50)\d\d/i.test(name);
     const line = fresh
-      ? 'Güncel nesil bir oyuncu kartı. Bu sayfa onun için ısınma turu bile değil; Steam arka planda açık, büyük ihtimalle.'
-      : 'Ayrı, oyuncu sınıfı bir ekran kartın var. Bu siteyi oyun sanmadın umarım; kasada RGB ışık var mı, sanırım var.';
+      ? 'Güncel nesil canavar bir oyuncu kartı. Bu sayfa ona çerez bile değil; arka planda Steam açık, bahse girerim.'
+      : 'Harici, oyuncu sınıfı bir ekran kartın var. Kasanın içi RGB ışıkla pavyon gibi yanıyordur, itiraf et.';
     return ok(ID, LABEL, raw, line, HOW, said, fresh ? 0.03 : 0.08);
   }
   if (/Adreno/i.test(name)) {
-    if (os === 'Windows') return ok(ID, LABEL, raw, "Windows'ta Qualcomm grafiği: büyük ihtimalle Snapdragon'lu, ARM işlemcili yeni nesil bir dizüstü. Erken benimseyenlerdensin.", HOW, 'tahmin', 0.01);
-    return ok(ID, LABEL, raw, "Adreno grafik: büyük ihtimalle Snapdragon işlemcili bir Android. Cebinde Qualcomm taşıyorsun.", HOW, 'tahmin', 0.1);
+    if (os === 'Windows') return ok(ID, LABEL, raw, "Windows'ta Qualcomm grafiği: Snapdragon'lu yeni nesil ARM laptop bu, bahse girerim. Yeni teknolojiyi herkesten önce denemeden duramıyorsun.", HOW, 'tahmin', 0.01);
+    return ok(ID, LABEL, raw, "Adreno grafik: Snapdragon işlemcili bir Android. Cebinde Qualcomm taşıyorsun, fena değil.", HOW, 'tahmin', 0.1);
   }
   if (/Mali|Immortalis|Xclipse|PowerVR/i.test(name)) {
-    return ok(ID, LABEL, raw, 'Bu grafik çipi telefon dünyasından: büyük ihtimalle Exynos, MediaTek ya da Tensor işlemcili bir Android. Snapdragon olmadığı kesin gibi.', HOW, 'tahmin', 0.1);
+    return ok(ID, LABEL, raw, 'Mobil grafik çipi: Exynos, MediaTek ya da Tensor\'lu bir Android, yanılıyorsam söyle. Snapdragon olmadığı neredeyse kesin.', HOW, 'tahmin', 0.1);
   }
   if (/Radeon/i.test(name)) {
-    return ok(ID, LABEL, raw, "İşlemcinin içinde AMD grafiği var: büyük ihtimalle Ryzen'li bir dizüstü ya da kompakt bir masaüstü. Fiyat-performansçısın, sanırım.", HOW, 'tahmin', 0.06);
+    return ok(ID, LABEL, raw, "İşlemci içi AMD grafiği: Ryzen'li bir laptop ya da mini masaüstü kokusu var. Fiyat-performans hesaplamadan almazsın sen, tuttu mu?", HOW, 'tahmin', 0.06);
   }
   if (/Intel/i.test(name)) {
-    if (os === 'macOS') return ok(ID, LABEL, raw, "Mac'te Intel grafik: Apple'ın kendi çiplerinden önceki kuşaktan bir Mac, büyük ihtimalle. Emektar ama hâlâ ayakta.", HOW, 'tahmin', 0.02);
-    return ok(ID, LABEL, raw, 'Dahili Intel grafik: büyük ihtimalle iş için alınmış, ayrı ekran kartı olmayan bir bilgisayar. Excel\'e yeter, oyuna yetmez.', HOW, 'tahmin', 0.15);
+    if (os === 'macOS') return ok(ID, LABEL, raw, "Mac'te Intel grafik: Apple Silicon öncesi efsane kuşak. Kışın odayı da ısıtıyor mu hâlâ?", HOW, 'tahmin', 0.02);
+    return ok(ID, LABEL, raw, 'Dahili Intel grafik: harici kartsız, efendi bir iş bilgisayarı. Excel\'de uçar, oyunda ağlar.', HOW, 'tahmin', 0.15);
   }
-  return ok(ID, LABEL, raw, `Ekran kartın kendini "${name}" diye tanıtıyor. Az rastlanan bir çip; kalabalıktan hemen ayrıldın.`, HOW, 'tahmin', 0.05);
+  return ok(ID, LABEL, raw, `Ekran kartın kendini "${name}" diye takdim etti. Her köşede rastlanmayan bir çip; kalabalıktan anında fırladın.`, HOW, 'tahmin', 0.05);
 }

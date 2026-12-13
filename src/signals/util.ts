@@ -58,22 +58,22 @@ export function hhmm(d: Date): string {
  * böylece hiçbir dalda boş kalmaz. Listede olmayan id'ler (başka modüller) son parametreyle kendi cümlesini verebilir.
  */
 export const OFF_LINES: Record<string, string> = {
-  dil: 'Artık hangi dilde rüya gördüğünü bilmiyorum.',
-  'saat-dilimi': 'Uyuyor musun, çalışıyor musun? Artık emin değilim.',
-  'isletim-sistemi': 'Mac mi Windows mu? Artık yorum kavgası bile çıkaramam.',
-  ekran: 'Hangi cihazı aldığını artık bilmiyorum. Ucuz muydu pahalı mı, aramızda kalsın.',
-  pencere: 'Pencereni ne kadar açtığını göremiyorum. Perdeyi çektin.',
-  'karanlik-mod': 'Gece kuşu musun, gündüz insanı mı? Ekranının rengi artık sır.',
-  dokunmatik: 'Parmakla mı fareyle mi geziyorsun, artık sadece hayal ediyorum.',
-  islemci: 'Makinen ne kadar güçlü, bilmiyorum. Hesap makinesi de olabilir, süper bilgisayar da.',
-  gpu: 'Ekran kartını artık göremiyorum. Oyuncu musun, Excel ustası mı, kimse bilmeyecek.',
-  pil: 'Pilin bitiyor mu, şarjda mısın? Telefon kapanırsa beni suçlama.',
-  'guvenli-alan': 'Ekranın kenarını dosyadan çıkardım. Çentik varsa artık aranızda.',
-  'uygulama-ici': 'Linki hangi uygulamadan açtığını dosyadan sildim.',
-  'sistem-yazi': 'Sistem yazısının puntosu artık senin küçük sırrın.',
-  'mobil-surum': 'Telefonunun sürüm numarası artık bu dosyada yok.',
-  tutus: 'Sağ el, sol el? Artık ikisi de dosyanın dışında.',
-  okuma: 'Kaydırma temponu dosyadan sildim. İstersen bu cümleyi ağır çekimde oku.',
+  dil: 'Hangi dilde rüya gördüğünü artık bilmiyorum.',
+  'saat-dilimi': 'Uyanık mısın, mesai mi yapıyorsun? Artık fikrim yok.',
+  'isletim-sistemi': 'Mac mi, Windows mu? Artık tartışma bile çıkaramam.',
+  ekran: 'Cihazının modeli bende yok artık. Kaça aldığın aramızda kalsın.',
+  pencere: 'Pencerenin boyunu göremiyorum. Perdeyi güzel çektin.',
+  'karanlik-mod': 'Gece kuşu musun, gündüz insanı mı? Ekran rengin artık sır.',
+  dokunmatik: 'Parmak mı fare mi, artık sadece tahmin yürütüp dururum.',
+  islemci: 'Makinenin kas gücünü sildim. Hesap makinesi de olabilir, süper bilgisayar da.',
+  gpu: 'Ekran kartın karardı. Oyuncu musun, Excel üstadı mı, kimse bilemeyecek.',
+  pil: 'Pilin ne durumda, göremiyorum. Birazdan kapanırsa bana kızma.',
+  'guvenli-alan': 'Ekran kenarını dosyadan uçurdum. Tepende ada varsa aranızda kalsın.',
+  'uygulama-ici': 'Linki hangi uygulamadan açtığını unuttum gitti.',
+  'sistem-yazi': 'Yazı boyutun artık senin küçük sırrın.',
+  'mobil-surum': 'Telefon sürümünü dosyadan kazıdım.',
+  tutus: 'Sağ el mi, sol el mi? İkisi de artık kapsam dışı.',
+  okuma: 'Kaydırma hızını sildim. İstersen bu satırı ağır çekimde oku.',
 };
 
 const OFF_FALLBACK = 'Bu bilgiyi elimden aldın; kalabalığın arasına bir adım daha geri döndün.';

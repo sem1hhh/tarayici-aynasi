@@ -5,7 +5,7 @@ import { ok, unsupported } from './util';
 
 const ID = 'pencere';
 const LABEL = 'Pencere';
-const HOW = 'Sayfanın gördüğü alanı (`innerWidth`/`innerHeight`) ekranın kullanılabilir alanıyla (`screen.availWidth`/`availHeight`) karşılaştırdım ve işletim sisteminle birleştirdim. Aradaki fark pencereyi nasıl açtığını ele veriyor.';
+const HOW = 'Sayfanın gördüğü alanı (`innerWidth`/`innerHeight`) ekranın kullanılabilir alanıyla kıyaslayıp sisteminle birleştirdim. Aradaki boşluk pencereyi nasıl kullandığını fısıldıyor.';
 
 // Tarayıcı farkları:
 // - Telefon/tablette pencere genelde tam ekran; oran pek anlamlı değil → ayrı, temkinli cümle.
@@ -32,29 +32,29 @@ export function getPencere(): SignalResult {
   if (isMobile()) {
     // Yön için ekran değil pencere oranına bakıyoruz (iOS'ta screen.* döndürmeyle değişmiyor).
     if (iw > ih) {
-      return ok(ID, LABEL, raw, 'Telefonu ya da tableti yan çevirmişsin. Video izlemeye ara verip bu sayfaya geldin, büyük ihtimalle; hemen dönersin.', HOW, 'tahmin', 0.1);
+      return ok(ID, LABEL, raw, 'Ekranı yan çevirmişsin. Videoya mola verip uğradın, bahse girerim; iki dakikaya dönersin.', HOW, 'tahmin', 0.1);
     }
-    return ok(ID, LABEL, raw, 'Cihazı dik tutuyorsun; büyük ihtimalle tek elle, başparmakla geziyorsun. Diğer elde ne var, çay mı?', HOW, 'tahmin', 0.5);
+    return ok(ID, LABEL, raw, 'Cihaz dik duruyor; tek elle, başparmakla geziyorsun, yanılıyorsam söyle. Boştaki elde kahve mi var, kumanda mı?', HOW, 'tahmin', 0.5);
   }
   if (rw >= 0.97 && rh < 0.7) {
-    return ok(ID, LABEL, raw, 'Genişlik tam ama yükseklik eksik. Büyük ihtimalle altta DevTools açık. Bizi mi inceliyorsun?', HOW, 'tahmin', 0.03);
+    return ok(ID, LABEL, raw, 'Genişlik tam ama alt taraf kırpılmış. Altta DevTools açık, yakaladım! Kodumuza mı bakıyorsun?', HOW, 'tahmin', 0.03);
   }
   if (rw >= 0.97) {
     const line = os === 'macOS'
-      ? "Mac'te pencereyi tam açmışsın. Yeşil düğmeye basanlardansın; başka uygulamalar seni bekleyebilir."
+      ? "Mac'te pencereyi sonuna kadar açmışsın. Yeşil düğmeye basan nadir ruhlardansın; diğer uygulamalar beklesin."
       : os === 'Windows'
-        ? "Pencere ekranı tamamen kaplıyor. Windows'ta 'büyüt' tuşu senin refleksin; görev çubuğu dışında hiçbir şey göremiyorsun."
-        : 'Pencere tam genişlikte açık. Bütün dikkatin bizde; onur duyduk.';
+        ? "Pencere ekranı milimi milimine kaplamış. Windows'ta \"tam ekran\" refleksin var; görev çubuğundan başka bir şey görünmüyor."
+        : 'Pencere tam genişlikte açık. Tüm sahneyi bize vermişsin, şımardık.';
     return ok(ID, LABEL, raw, line, HOW, 'yuksek', 0.5);
   }
   if (rw >= 0.4 && rw <= 0.6) {
     const line = os === 'Windows'
-      ? 'Ekranı tam ortadan bölmüşsün; Windows\'un pencereyi kenara yapıştırma özelliğini seviyorsun. Diğer yarıda ne var, ders notu mu, dizi mi?'
-      : 'Pencere ekranın yarısı kadar. Büyük ihtimalle ekranı ikiye bölmüşsün; diğer yarıda ders notu mu var, dizi mi?';
+      ? 'Ekranı bıçak gibi ortadan bölmüşsün; Windows\'un kenara yapıştırma hamlesi bu. Öbür yarıda ne açık, ders notu mu dizi mi?'
+      : 'Pencere ekranın tam yarısı. Ekranı ikiye böldün, bahse girerim; yan tarafta asıl merak ettiğin şey duruyor.';
     return ok(ID, LABEL, raw, line, HOW, 'tahmin', 0.12);
   }
   if (rw > 0.6) {
-    return ok(ID, LABEL, raw, 'Pencereyi elle boyutlandırmışsın, tam açmamışsın. Yanda başka bir şey var ya da masaüstü ikonların görünsün istiyorsun, sanırım.', HOW, 'tahmin', 0.3);
+    return ok(ID, LABEL, raw, 'Pencereyi elle ayarlamışsın, tam ekrana geçmemişsin. Ya masaüstü ikonlarını seviyorsun ya da yanda başka bir şey göz kırpıyor.', HOW, 'tahmin', 0.3);
   }
-  return ok(ID, LABEL, raw, 'Pencere ekranın küçük bir köşesi. Sanırım yanda asıl iş açık; bizi köşeye sıkıştırdın.', HOW, 'tahmin', 0.15);
+  return ok(ID, LABEL, raw, 'Bizi ekranın ufak bir köşesine sıkıştırmışsın. Yanda asıl iş dönüyor, bize göz ucuyla bakıyorsun, değil mi?', HOW, 'tahmin', 0.15);
 }

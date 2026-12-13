@@ -4,8 +4,8 @@ import type { SignalResult } from '../types';
 const ID = 'ziyaret';
 const LABEL = 'Ziyaret hafızası';
 const KEY = 'ta:ziyaret';
-const HOW = 'İlk geldiğinde tarayıcına (localStorage) küçük bir not bıraktım: kaç kez geldin, ilk ve son ne zaman. Not sunucuya gitmiyor ama sen silene kadar bu tarayıcıda duruyor; çerez temizlemek bu yüzden işe yarar.';
-const OFF = 'Hafızamı kapattın. Bundan sonra her gelişin ilk buluşmamız gibi; ben de seni ilk kez görüyormuş gibi yaparım.';
+const HOW = 'İlk gelişinde tarayıcına (`localStorage`) ufak bir not bıraktım: kaç kere geldin, ne zaman geldin. Sunucuya gitmiyor ama sen silene kadar burada kalıyor; çerez temizliği bu yüzden şart.';
+const OFF = 'Hafızamı sildin. Bundan sonra her gelişinde ilk kez tanışıyormuşuz gibi yaparım, söz.';
 
 // Tarayıcı farkları:
 // - Safari gizli mod: eski sürümler (iOS < 11) setItem'da QuotaExceededError fırlatıyordu; yenilerde çalışır ama
@@ -42,13 +42,13 @@ function parse(s: string | null): Visit | null {
 
 function gapLine(ms: number): string {
   const min = Math.round(ms / 60000);
-  if (ms < 60000) return 'Bir dakika bile dayanamadın; sayfayı yeniledin, değil mi?';
+  if (ms < 60000) return 'Bir dakika bile sabredemeyip F5\'e bastın, değil mi?';
   if (min < 60) return `Daha ${min} dakika önce buradaydın. Bir şey mi unuttun?`;
   const h = Math.round(min / 60);
-  if (h < 24) return `Son gelişinden bu yana ${h} saat geçmiş; aklından çıkmamışım.`;
+  if (h < 24) return `Üstünden ${h} saat geçmiş ama aklından çıkamamışım.`;
   const d = Math.round(h / 24);
-  if (d < 30) return `${d} gün sonra geri döndün. Özlemişsin sanırım.`;
-  return `${d} gün sonra geldin. Ben de seni unuttum sanıyordum, ama not defterim unutmamış.`;
+  if (d < 30) return `${d} gün sonra tekrar buradasın. İtiraf et, biraz özledin.`;
+  return `${d} gün olmuş be! Ben seni unuttum sanıyordum ama defterim unutmamış.`;
 }
 
 function dateStr(t: number): string {
@@ -69,13 +69,13 @@ export function getZiyaret(): SignalResult {
     ls.setItem(KEY, JSON.stringify(next));
 
     if (!prev) {
-      cached = result(true, '1. ziyaret', 'İlk kez geldin. Artık seni hatırlayacağım.', 0.6);
+      cached = result(true, '1. ziyaret', 'İlk kez geldin. Adını deftere yazdım, bir dahaki sefere hatırlarım.', 0.6);
       return cached;
     }
     const n = next.count;
     const raw = `${n}. ziyaret · ilk: ${dateStr(next.first)}`;
-    let line = `Yine geldin. Bu senin ${n}. ziyaretin. ${gapLine(now - prev.last)}`;
-    if (n >= 5) line += ' Artık müdavim sayılırsın.';
+    let line = `Yine buradasın. Bu tam ${n}. gelişin. ${gapLine(now - prev.last)}`;
+    if (n >= 5) line += ' Masa ayıralım mı, müdavim oldun artık.';
     const share = n === 2 ? 0.2 : n <= 5 ? 0.1 : 0.03;
     cached = result(true, raw, line, share);
     return cached;

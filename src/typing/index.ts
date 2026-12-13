@@ -45,11 +45,11 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   const head = el('header', 'typing__head');
   head.append(
     el('p', 'typing__kicker', 'Ek dosya · T-01 · İsteğe bağlı'),
-    Object.assign(el('h2', 'typing__title', 'Bir cümle yaz. Gerisini biz yazarız.'), { id: `${id}-title` }),
+    Object.assign(el('h2', 'typing__title', 'Tek cümle yaz. Gerisini biz tahmin ederiz.'), { id: `${id}-title` }),
     el(
       'p',
       'typing__lede',
-      'Aşağıdaki cümleyi yaz. Hızını, ritmini, kaç kez sildiğini ve en önemlisi Türkçe harflere nasıl davrandığını not edeceğiz. Yazdığın hiçbir yere gönderilmiyor.',
+      'Aşağıdaki cümleyi yaz bakalım. Hızını, ritmini, silmelerini ve Türkçe harflerle aranı ölçeceğiz. Yazdığın tek harf bile sunucuya gitmiyor.',
     ),
   );
 
@@ -90,7 +90,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   const status = el('p', 'typing__status');
   status.id = `${id}-status`;
   status.setAttribute('aria-live', 'polite');
-  status.textContent = 'Yazmaya başladığında ölçüm başlar. Enter, “Bitir” ya da cümle bitince 1 sn bekle.';
+  status.textContent = 'İlk harfe bastığın an kronometre başlar. Enter\'a bas, "Bitir" de ya da bitince 1 sn bekle.';
 
   form.append(label, input, actions, status);
 
@@ -102,7 +102,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   // --- Atlandı ---------------------------------------------------------------
   const skipped = el('div', 'typing__skipped');
   skipped.hidden = true;
-  const skippedText = el('p', 'typing__lede', 'Atladın. Sorun değil; yazmadan da yeterince şey biliyoruz.');
+  const skippedText = el('p', 'typing__lede', 'Pas geçtin. Canın sağ olsun, yazmadan da yeterince açığını yakaladık.');
   const unskipBtn = el('button', 'typing__btn typing__btn--ghost', 'Yine de dene');
   unskipBtn.type = 'button';
   skipped.append(skippedText, unskipBtn);
@@ -136,7 +136,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
     result.replaceChildren();
     skipped.hidden = true;
     target.hidden = false;
-    status.textContent = 'Yazmaya başladığında ölçüm başlar. Enter, “Bitir” ya da cümle bitince 1 sn bekle.';
+    status.textContent = 'İlk harfe bastığın an kronometre başlar. Enter\'a bas, "Bitir" de ya da bitince 1 sn bekle.';
   };
 
   // Not: Mobil sanal klavyeler (özellikle Android/Gboard) keydown'da key: 'Unidentified'
@@ -188,7 +188,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
     if (done) return;
     window.clearTimeout(idleTimer);
     if (events.length === 0 || input.value.trim() === '') {
-      status.textContent = 'Önce bir şey yazman gerek. Ya da “Atla”.';
+      status.textContent = 'Boş kâğıt veremezsin, önce bir şey yaz. Ya da "Atla"ya bas.';
       input.focus();
       return;
     }

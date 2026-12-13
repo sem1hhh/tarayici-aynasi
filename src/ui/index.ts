@@ -52,11 +52,11 @@ const SKELETON = `
       </dl>
     </div>
     <h1 class="intro-title" id="intro-title">
-      <span>Bir şey yazmadın.</span>
+      <span>Çerez koymadık. İzin istemedik.</span>
       <span>Hiçbir şeye tıklamadın.</span>
-      <span class="intro-accent">Ama seni tanımaya başladık.</span>
+      <span class="intro-accent">Ve yine de seni tanıdık.</span>
     </h1>
-    <a class="intro-arrow" href="#bulgular" aria-label="Bulgulara in">
+    <a class="intro-arrow" href="#bulgular" aria-label="Dosyayı aç">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
         <path d="M12 4v15m0 0-6.5-6.5M12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
       </svg>
@@ -65,14 +65,14 @@ const SKELETON = `
 
   <section class="section findings" id="bulgular" aria-labelledby="bulgular-title">
     <p class="kicker">Bulgular</p>
-    <h2 id="bulgular-title">Tarayıcın seni anlatıyor</h2>
+    <h2 id="bulgular-title">Tarayıcın arkandan neler söylüyor</h2>
     <dl class="subject">
       <div><dt>Konu</dt><dd>Bu tarayıcının sahibi (adı henüz bilinmiyor)</dd></div>
       <div><dt>Kaynak</dt><dd>Tarayıcının kendisi. İzin istenmedi.</dd></div>
     </dl>
     <p class="lead">
-      Bunların hiçbirini sormadık; tarayıcın kendiliğinden verdi. Her kaydın anahtarını kapatabilirsin.
-      Arka planda her nokta bir kişi. Açık her sinyal seni kalabalıktan biraz daha ayırır.
+      Tek soru sormadık, tarayıcın hepsini kendi döktü. İstersen her kaydı yanındaki anahtarla sustur.
+      Her nokta bir insan. Açık kalan her sinyal, seni kalabalığın içinden cımbızla çeker.
     </p>
     <p class="scan-status" role="status" aria-live="polite" aria-busy="true">Okunuyor…</p>
     <ol class="cards"></ol>
@@ -82,29 +82,29 @@ const SKELETON = `
 
   <section class="section protect" aria-labelledby="koru-title">
     <p class="kicker">Kendini koru</p>
-    <h2 id="koru-title">Buradaki anahtarlar gerçek hayatta yok</h2>
-    <p class="lead">Siteler bu sinyalleri izin istemeden okur. Tamamen kaçamazsın ama işlerini zorlaştırabilirsin:</p>
+    <h2 id="koru-title">Gerçek hayatta bu kapatma tuşları yok</h2>
+    <p class="lead">Girdiğin siteler bunları senden izin almadan okuyor. Tamamen görünmez olamazsın ama işlerini fena zorlaştırabilirsin:</p>
     <ol class="tips">
       <li>
-        <strong>Parmak izine karşı korumalı bir tarayıcı kullan.</strong>
-        Brave ve Tor Browser bu tür sinyalleri bulanıklaştırır ya da herkeste aynı gösterir.
+        <strong>Parmak izi kalkanı olan bir tarayıcı seç.</strong>
+        Brave ve Tor Browser bu sinyalleri bulanıklaştırır ya da herkesi aynı gösterir.
         Firefox'un “Sıkı” izleme koruması bilinen parmak izi betiklerini engeller; daha ileri giden
         <code>privacy.resistFingerprinting</code> ayarı bazı siteleri bozabilir. Safari de gizli pencerelerde
         gelişmiş parmak izi korumasını açar.
       </li>
       <li>
-        <strong>Gereksiz eklentileri kaldır.</strong>
-        Her eklenti seni kalabalıktan ayıran bir iz daha olabilir; bazıları da girdiğin her sayfayı okuyabilir.
+        <strong>Kullanmadığın eklentileri temizle.</strong>
+        Her ekstra eklenti seni biraz daha benzersiz yapar; üstelik bazıları gezdiğin her sayfayı okur.
       </li>
       <li>
-        <strong>İşler için ayrı tarayıcı profili aç.</strong>
-        Çerezler ve oturumlar profiller arasında taşınmaz. Dürüst olalım: ekran, işlemci, ekran kartı gibi
+        <strong>İşle özel hayatı ayrı profile böl.</strong>
+        Çerezler ve oturumlar profiller arası sıçramaz. Dürüst olalım: ekran, işlemci, ekran kartı gibi
         donanım sinyalleri her profilde aynı kalır.
       </li>
       <li>
-        <strong>Ayarları tek tek kurcalama, kalabalıkta kaybol.</strong>
+        <strong>Tek tek ayar kurcalama, kalabalığa karış.</strong>
         Ne kadar sıra dışı ayar yaparsan o kadar nadir olursun; “Beni izleme” bile seni biraz daha ayırt edilebilir
-        yapabilir. Korumayı herkese aynı uygulayan bir tarayıcı, tek tek ayarlardan iyidir.
+        yapabilir. Herkese aynı kalkanı takan tarayıcı, el yordamıyla yapılan ayarlardan iyidir.
       </li>
     </ol>
   </section>
@@ -112,7 +112,7 @@ const SKELETON = `
   <footer class="section outro">
     <p class="kicker kicker--plain">Dosya kapanışı</p>
     <p class="outro-text">
-      Bu sayfa sinyallerinin hiçbirini sunucuya göndermedi; sadece konum için bir istek attı.
+      Tek bayt bile sunucuya gitmedi; sadece konum için dışarı bir istek çıktı.
       <span class="outro-dare">İnanmıyorsan <code>DevTools &gt; Network</code>'e bak.</span>
     </p>
     <a class="outro-top" href="#intro-title">Başa dön ↑</a>
@@ -123,7 +123,7 @@ const SKELETON = `
   <div class="crowd-head">
     <p class="crowd-tag">Ek A · Kalabalık</p>
     <h2 class="crowd-title" id="crowd-title">Senin gibi kaç kişi var?</h2>
-    <p class="crowd-desc">Her nokta bir kişi. Açık her sinyal, sana benzemeyenleri söndürür.</p>
+    <p class="crowd-desc">Her nokta bir insan. Açık her sinyal, sana benzemeyenleri eler.</p>
   </div>
   <div class="crowd-meta">
     <p class="crowd-count" aria-hidden="true"></p>
@@ -346,7 +346,7 @@ export function mountUI(
     crowdSelf.classList.toggle('is-alone', r <= 1);
     let text: string;
     if (r <= 1) {
-      text = 'Bu kombinasyonda sen varsın.';
+      text = 'Kalabalık bitti, tek sen kaldın.';
       crowdCount.textContent = text;
     } else if (r === total) {
       text = `${fmt.format(total)} kişi`;

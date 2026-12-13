@@ -4,7 +4,7 @@ import { mq, nowParts, ok, unsupported } from './util';
 
 const ID = 'karanlik-mod';
 const LABEL = 'Karanlık mod';
-const HOW = 'CSS\'in `prefers-color-scheme` sorgusunu `matchMedia` ile sordum ve cihazının saatiyle karşılaştırdım. Tarayıcın, sistemin karanlık mod ayarını her sayfaya açıkça söylüyor.';
+const HOW = 'CSS\'in `prefers-color-scheme` sorgusunu `matchMedia` ile sorup cihazının saatiyle yan yana koydum. Tarayıcın karanlık mod tercihini girdiğin her siteye anında fısıldıyor.';
 
 // Tarayıcı farkları:
 // - Safari 12.1+, Chrome 76+, Firefox 67+ destekliyor; daha eskilerde iki sorgu da false döner → desteklenmiyor sayıyoruz.
@@ -24,13 +24,13 @@ export function getKaranlikMod(): SignalResult {
   if (dark) {
     const line = night
       ? apple
-        ? 'Hava kararmış ve karanlık moddasın; mantıklı. Büyük ihtimalle Apple bunu senin yerine "otomatik" ayarla seçti, sen de itiraz etmedin.'
-        : 'Hava kararmış ve karanlık moddasın. Gözlerini korumayı biliyorsun; uykunu korumayı henüz değil.'
-      : 'Güpegündüz karanlık moddasın. Bu bir tercih değil, kimlik.';
+        ? 'Hava kararmış, karanlık moddasın; mantıklı. Gerçi bunu sen değil Apple\'ın "otomatik" ayarı seçti, itiraf et.'
+        : 'Hava kararmış ve karanlık moddasın. Gözlerini korumayı çözmüşsün, bir de uyku saatini çözsen tam olacak.'
+      : 'Güpegündüz karanlık moddasın. Senin için bu bir ayar değil, hayat tarzı.';
     return ok(ID, LABEL, 'prefers-color-scheme: dark', line, HOW, 'yuksek', 0.6);
   }
   const line = night
-    ? 'Hava kararmış ama ekranın bembeyaz. Yüzün ekranın ışığıyla aydınlanıyor; yanındakiler aynı fikirde olmayabilir.'
-    : 'Gündüz ve açık mod. Ayarlara hiç girmeyenlerdensin, büyük ihtimalle; varsayılanlarla barışıksın.';
+    ? 'Hava kararmış ama ekranın projektör gibi bembeyaz. Yüzün parlıyor, gözlerin yardım istiyor.'
+    : 'Gündüz ve açık mod. Ayarlara hiç bulaşmayanlardansın, bahse girerim; varsayılan neyse o.';
   return ok(ID, LABEL, 'prefers-color-scheme: light', line, HOW, night ? 'yuksek' : 'tahmin', 0.4);
 }

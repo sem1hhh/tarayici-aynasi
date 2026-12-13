@@ -19,23 +19,23 @@ function dayJoke(h: number, dow: number): string {
   if (h < 5) {
     // 01:00 pazar = cumartesi gecesi: gece yarısından sonrası bir önceki günün gecesi sayılır.
     const prev = (dow + 6) % 7;
-    if (prev === 5 || prev === 6) return `${GUN[prev]} gecesi, saat çoktan yarımı geçmiş ve sen bu sayfadasın. Parti başka yerdeydi, sanırım.`;
-    return 'Gece yarısını çoktan geçmiş, hâlâ ekrandasın. Sabah alarm çaldığında bu sayfayı suçlama.';
+    if (prev === 5 || prev === 6) return `${GUN[prev]} gecesi saat yarımı geçmiş, sen hâlâ buradasın. Parti başka yerdeydi ama ekran daha cazip geldi, değil mi?`;
+    return 'Gece yarısı çoktan devrilmiş, hâlâ uyanıksın. Sabah alarm çalınca sakın bana söylenme.';
   }
-  if (dow === 1 && h < 12) return 'Pazartesi sabahı ve işe ya da derse başlamak yerine burada oyalanıyorsun. Haftaya güçlü bir başlangıç.';
-  if (dow === 5 && h >= 17) return 'Cuma akşamı ekran başındasın. Planlar iptal oldu, değil mi?';
+  if (dow === 1 && h < 12) return 'Pazartesi sabahı işe güce başlamak yerine burada oyalanıyorsun. Haftaya muazzam bir erteleme ile girdin.';
+  if (dow === 5 && h >= 17) return 'Cuma akşamı ekran başındasın. Dışarı planları son dakika mı yattı?';
   if (weekend) {
-    if (h < 11) return `${g} sabahı erkenden ayaktasın. Ya çok disiplinlisin ya da kahvaltı henüz hazır değil.`;
-    if (h < 16) return `${g} öğlen ekran başındasın. Ya bir yarışmadasın ya da çok sıkılıyorsun.`;
-    if (dow === 0) return 'Pazar akşamı. Yarının pazartesi olduğunu unutmak için buradasın, büyük ihtimalle.';
-    if (h >= 22) return 'Cumartesi gecesi evdesin ve bu sayfayı okuyorsun. Sakin bir hafta sonu, büyük ihtimalle.';
-    return 'Cumartesi akşamı ekran başındasın. Dışarısı mı kalabalık, yoksa sen mi evcimensin?';
+    if (h < 11) return `${g} sabahı bu saatte ayaktasın. Ya çok disiplinlisin ya da kahvaltı henüz hazır değil.`;
+    if (h < 16) return `${g} öğlen vakti ekran başındasın. Ya bir hackathondasın ya da fena sıkılıyorsun.`;
+    if (dow === 0) return 'Pazar akşamı. Yarının pazartesi olduğunu unutmaya çalışıyorsun, bahse girerim.';
+    if (h >= 22) return 'Cumartesi gecesi ve bu sayfayı okuyorsun. Evde sakin bir gece, kulağa fena gelmiyor.';
+    return 'Cumartesi akşamı ekran karşısındasın. Dışarısı mı çok kalabalık, yoksa koltuk mu fazla rahat?';
   }
-  if (h < 9) return `${g} sabahı, mesai başlamadan ekrandasın. Kahve mi önce, bu sayfa mı?`;
-  if (h >= 12 && h < 13) return 'Hafta içi öğle arası. Yemeği masada yiyip sekmeleri geziyorsun, büyük ihtimalle.';
-  if (h < 18) return `${g}, mesai ya da ders saati. Bu sekmeyi kimse görmesin; biz de kimseye söylemeyiz.`;
-  if (h < 22) return 'Mesai bitti ama sen hâlâ ekrandasın. Ekran değişti, sen değişmedin.';
-  return 'Yatma saati yaklaşıyor ve sen "bir sayfa daha" diyorsun. Yarın da aynısını diyeceksin.';
+  if (h < 9) return `${g} sabahı, mesai başlamadan açmışsın. Kahveden önce bu sayfaya mı baktın gerçekten?`;
+  if (h >= 12 && h < 13) return 'Hafta içi öğle arası. Bir elde çatal, öbür elde sekme geziyorsun, yanılıyorsam söyle.';
+  if (h < 18) return `${g}, tam mesai ya da ders saati. Patron ya da hoca yaklaşırsa Alt+Tab hazır olsun, bizden sır çıkmaz.`;
+  if (h < 22) return 'Mesai bitti ama sen ekranı bırakamadın. İş ekranından çıkıp eğlence ekranına geçtin, değil mi?';
+  return 'Uyku vakti gelmiş ama "son bir sayfa" diyorsun. Yarın gece de aynı yalanı söyleyeceksin.';
 }
 
 function cityOf(tz: string): string {
@@ -69,11 +69,11 @@ export function getSaatDilimi(): SignalResult {
     return ok(ID, LABEL, raw, joke, HOW, 'yuksek', 0.012);
   }
   if (/^(UTC|Etc\/|GMT)/.test(tz)) {
-    return ok(ID, LABEL, raw, 'Saat dilimin UTC. Büyük ihtimalle tarayıcın saatini bilerek gizliyor ya da bir sunucudan bakıyorsun. Gün ve saat hakkındaki esprilerimi de boşa çıkardın.', HOW, 'tahmin', 0.01);
+    return ok(ID, LABEL, raw, 'Saat dilimin dümdüz UTC. Güzel, tarayıcın saatini gizliyor (ya da sunucudan bakıyorsun). Bütün uyku ve mesai esprilerimi çöp ettin, tebrikler.', HOW, 'tahmin', 0.01);
   }
   const city = cityOf(tz);
   if (trLang) {
-    return ok(ID, LABEL, raw, `Türkçe konuşuyorsun ama saat dilimin ${city}. Büyük ihtimalle gurbettesin; ya da bilgisayarın hâlâ son tatilin saatinde. ${joke}`, HOW, 'tahmin', 0.002);
+    return ok(ID, LABEL, raw, `Dilin Türkçe ama saatin ${city} diyor. Ya gurbettesin ya da saati tatilden döndüğünden beri düzeltmedin. ${joke}`, HOW, 'tahmin', 0.002);
   }
-  return ok(ID, LABEL, raw, `Saat dilimin ${city}. Bu Türkçe sayfaya oradan nasıl düştün, merak ettim. ${joke}`, HOW, 'tahmin', 0.01);
+  return ok(ID, LABEL, raw, `Saat dilimin ${city}. Oradan bu Türkçe sayfaya nasıl geldin, gerçekten merak ettim. ${joke}`, HOW, 'tahmin', 0.01);
 }

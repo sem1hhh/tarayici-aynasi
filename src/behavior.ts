@@ -60,7 +60,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     if (document.hidden || idleFired) return; // gizli sekmede sayma, tekrar tekrar sorma
     if (now() - lastActivity >= IDLE_MS) {
       // Throttle yüzünden düşerse bir sonraki saniye tekrar dener.
-      if (emit('idle', 'Orada mısın?')) idleFired = true;
+      if (emit('idle', 'Hey, uyudun mu?')) idleFired = true;
     }
   }, IDLE_CHECK_MS);
   cleanups.push(() => window.clearInterval(idleTimer));
@@ -88,13 +88,13 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
       stepStreak = 0;
       softStreak++;
       if (!touchpadDone && softStreak >= TOUCHPAD_HITS) {
-        if (emit('wheel-touchpad', 'Kaydırman çok yumuşak, büyük ihtimalle touchpad.')) touchpadDone = true;
+        if (emit('wheel-touchpad', 'Kaydırman yağ gibi akıyor; bahse girerim parmağın touchpad\'de.')) touchpadDone = true;
       }
     } else if (isStep) {
       softStreak = 0;
       stepStreak++;
       if (!mouseDone && stepStreak >= MOUSE_HITS) {
-        if (emit('wheel-mouse', 'Tık tık kaydırıyorsun. Büyük ihtimalle klasik bir fare tekerleği.')) mouseDone = true;
+        if (emit('wheel-mouse', 'Tık, tık, tık. Klasik fare tekerleği bu, sesi buraya kadar geldi.')) mouseDone = true;
       }
     } else {
       softStreak = 0;
@@ -118,10 +118,10 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     const sec = Math.round(away / 1000);
     let msg: string;
     if (sec < 60) {
-      msg = `Nereye gittin? ${sec} saniye yoktun.`;
+      msg = `Hop, nereye kaçtın? Tam ${sec} saniye başka sekmede gezdin.`;
     } else {
       const min = Math.round(sec / 60);
-      msg = min >= 60 ? 'Nereye gittin? Bir saatten fazla yoktun. Özledik sanma.' : `Nereye gittin? ${min} dakika yoktun.`;
+      msg = min >= 60 ? 'Nereye gittin? Bir saatten fazla kayboldun. Özledik sanma, sadece saate baktık.' : `Nereye gittin? ${min} dakika yoktun; başka siteye mi baktın?`;
     }
     emit('away', msg);
   });
@@ -184,7 +184,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
 
     if (rotated) {
       syncBase();
-      emit('rotate', 'Cihazı çevirdin. Ekran döndü, sen hâlâ aynı kişisin.');
+      emit('rotate', 'Ekranı yan çevirdin. Açı değişti ama sen hâlâ aynı kişisin.');
       return;
     }
     if (mobile) {
@@ -197,8 +197,8 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
       emit(
         'zoom',
         dpr > prevDpr
-          ? 'Yakınlaştırdın sanırım. Yazılar büyüdü; biz de seni daha net görüyoruz.'
-          : 'Uzaklaştırdın sanırım. Geri çekilmek de seni gizlemez.',
+          ? 'Yakınlaştırdın, gördüm. Sen yazıyı büyüttün, biz de seni daha net seçtik.'
+          : 'Uzaklaştın, yakaladım. Geri çekilince kaybolacağını sanmadın, değil mi?',
       );
       return;
     }
@@ -224,8 +224,8 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     emit(
       'resize',
       grew
-        ? 'Pencereyi büyüttün. Daha iyi görmek için mi, daha iyi görünmek için mi?'
-        : 'Pencereyi küçültmek seni gizlemez.',
+        ? 'Pencereyi büyüttün. Daha iyi görmek için mi, sahneyi bize bırakmak için mi?'
+        : 'Pencereyi küçültünce saklandığını sanma.',
     );
   };
 
@@ -250,7 +250,7 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
   // ---------- Kopyalama ----------
   // Pano OKUNMAZ; yalnızca olayın gerçekleştiği bilinir.
   on(document, 'copy', () => {
-    emit('copy', 'Kopyaladın. Ne kopyaladığını da görebilirdim.');
+    emit('copy', 'Kopyaladın. Neyi kopyaladığını da okurdum da ayıp olmasın.');
   });
 
   let stopped = false;
