@@ -1,25 +1,16 @@
 import type { SignalResult } from './types';
-import { isMobile } from './signals/mobile';
 
 export interface Crowd {
   setActive(active: SignalResult[], all?: SignalResult[]): void;
   destroy(): void;
 }
 
-const DESKTOP_TOTAL = 2000;
+const TOTAL = 1000;
 const DURATION = 660;
 const WAVE = 260;
 const BUCKETS = 8;
 const SEED = 0x5eed1234;
 const TAU = 2 * Math.PI;
-
-function sceneTotal(): number {
-  if (!isMobile()) return DESKTOP_TOTAL;
-  const { hardwareConcurrency: cores, deviceMemory: memory } = navigator as Navigator & { deviceMemory?: number };
-  if ((memory && memory <= 2) || (cores && cores <= 4)) return 480;
-  if (memory && memory >= 6 && cores >= 8) return 1000;
-  return 720;
-}
 
 // Mulberry32: aynı sahnede sönme sırası ve konumlar değişmez.
 function prng(seed: number): () => number {
@@ -47,23 +38,29 @@ function bits(signal: SignalResult): number {
   return -Math.log2(Math.max(1e-6, clamp01(signal.share)));
 }
 
-// Kapalı bitlerin toplam bitlere oranı doğrusal ölçeklenir.
-// Hepsi açık → 1 nokta, hepsi kapalı → sahnenin toplamı. Oranlar temsilidir.
-export function computeRemaining(active: SignalResult[], all: SignalResult[] = active, total = DESKTOP_TOTAL): number {
-  let availableBits = 0;
-  for (const signal of all) availableBits += bits(signal);
+// Cihaz ve işletim sistemi birbiriyle ilişkili. Geometrik ortalama, aynı ipucunu
+// iki kez çarparak kalabalığı herkeste 1'e indirmeden temsili bir alt sınır verir.
+// Geometrik pay %1–3 ise 1–3 kişi, %5–20 ise 5–20 kişi kalır.
+export function computeRemaining(active: SignalResult[], all: SignalResult[] = active, total = TOTAL): number {
+  const supported = all.filter((signal) => signal.supported);
+  const availableBits = supported.reduce((sum, signal) => sum + bits(signal), 0);
   if (availableBits <= 0) return total;
-  let activeBits = 0;
-  for (const signal of active) activeBits += bits(signal);
+  const device = supported.filter((signal) => signal.id === 'ekran' || signal.id === 'isletim-sistemi');
+  const deviceBits = device.length
+    ? device.reduce((sum, signal) => sum + bits(signal), 0) / device.length
+    : availableBits / supported.length;
+  const floor = Math.min(total, 20, Math.max(1, Math.round(100 * 2 ** -deviceBits)));
+  const activeBits = active.reduce((sum, signal) => sum + (signal.supported ? bits(signal) : 0), 0);
+  // Henüz ekrana girmeyen ve kapatılan sinyaller doğrusal olarak kalabalığa geri eklenir.
   const offRatio = clamp01((availableBits - activeBits) / availableBits);
-  return Math.max(1, Math.round(1 + (total - 1) * offRatio));
+  return Math.round(floor + (total - floor) * offRatio);
 }
 
 export function createCrowd(
   canvas: HTMLCanvasElement,
   opts?: { onCount?: (remaining: number, total: number) => void },
 ): Crowd {
-  const total = sceneTotal();
+  const total = TOTAL;
   const ctx = canvas.getContext('2d');
   const random = prng(SEED);
   // 0 her zaman ziyaretçi. Diğer noktalar konumları karıştırılmış sırayla söner.
@@ -136,18 +133,17 @@ export function createCrowd(
     heads.fill(-1);
     for (let i = 1; i < total; i++) {
       const bucket = Math.round(level[i] * brightness[i] * (BUCKETS - 1));
-      if (bucket === 0) continue;
       next[i] = heads[bucket];
       heads[bucket] = i;
     }
     const strength = pointer.strength;
     const reach = width < 650 ? 85 : 120;
-    ctx.fillStyle = '#eee0ca';
-    for (let bucket = 1; bucket < BUCKETS; bucket++) {
+    for (let bucket = 0; bucket < BUCKETS; bucket++) {
       if (heads[bucket] === -1) continue;
       const light = bucket / (BUCKETS - 1);
-      const size = radius * (0.7 + 0.3 * light);
-      ctx.globalAlpha = 0.53 * light;
+      const size = radius * (0.92 + 0.08 * light);
+      ctx.fillStyle = bucket === 0 ? '#aaadb3' : '#eee0ca';
+      ctx.globalAlpha = 0.28 + 0.42 * light;
       ctx.beginPath();
       for (let i = heads[bucket]; i !== -1; i = next[i]) {
         let px = x[i];

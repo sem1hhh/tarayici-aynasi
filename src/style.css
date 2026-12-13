@@ -319,7 +319,7 @@ a {
 }
 
 .section {
-  background: rgba(13, 12, 10, 0.52);
+  background: rgba(13, 12, 10, 0.22);
   max-width: 680px;
   margin: 0 auto;
   padding: 56px var(--safe-gutter);
@@ -387,6 +387,7 @@ a {
 
 .scan-status {
   margin: 22px 0 12px;
+  min-height: 3.1em;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--muted);
@@ -411,7 +412,7 @@ a {
 
 .card {
   counter-increment: rec;
-  background: rgba(35, 32, 27, 0.84);
+  background: rgba(35, 32, 27, 0.62);
   border: 1px solid var(--line);
   padding: 0 12px 2px 14px;
   min-width: 0;

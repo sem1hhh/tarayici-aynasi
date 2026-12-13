@@ -16,8 +16,7 @@ import { createToast } from './toast';
 
 export interface UIHandlers {
   onToggle(id: string, on: boolean): void;
-  /** Kart göründüğü (belirme animasyonu başladığı) anda, her id için yalnızca bir kez. */
-  onReveal(id: string): void;
+  onCrowdScroll(ids: ReadonlySet<string>): void;
 }
 
 export interface UI {
@@ -187,7 +186,6 @@ export function mountUI(
 
   // ---- Satır satır tespit (tespit = sansürün kalkması) ----
   const queue: CardHandle[] = [];
-  const revealedIds = new Set<string>();
   let inView = false;
   let running = false;
   let startedAt = 0;
@@ -218,23 +216,13 @@ export function mountUI(
     updateStatus();
   }
 
-  /** Kartın sansürünü kaldır ve orkestratöre bildir (aynı id için bir kez: tespit = ayırt edilme). */
-  function show(card: CardHandle): void {
-    card.detect();
-    const id = card.el.dataset.id;
-    if (id && !revealedIds.has(id)) {
-      revealedIds.add(id);
-      handlers.onReveal(id);
-    }
-  }
-
   function revealNext(): void {
     const card = queue.shift();
     if (!card) {
       finish();
       return;
     }
-    show(card);
+    card.detect();
     const el = card.el;
     el.classList.add('card--enter');
     // Animasyon bitince sınıfı kaldır: son durum animasyonun fill'ine bağlı kalmasın.
@@ -249,7 +237,7 @@ export function mountUI(
   }
 
   function skipAll(): void {
-    while (queue.length) show(queue.shift()!);
+    while (queue.length) queue.shift()!.detect();
     // Yarım kalan satır animasyonları da anında tamamlansın.
     list.querySelectorAll('.card--enter').forEach((c) => c.classList.remove('card--enter'));
     finish();
@@ -279,11 +267,16 @@ export function mountUI(
   // alana REVEAL_PAD_PX kadar girince. Mobilde şerit ekranın altını örter; masaüstünde panel
   // sağda olduğu için alttan yalnızca pay düşülür. Düzen değişince (döndürme, 960px eşiği)
   // gözlemci yeni payla yeniden kurulur.
-  function bottomInset(): number {
+  function crowdViewportBottom(): number {
     const vh = window.innerHeight;
     const r = crowdEl.getBoundingClientRect();
     const isBottomStrip = r.width >= window.innerWidth * 0.9 && r.bottom >= vh - 1;
-    const strip = isBottomStrip ? Math.max(0, vh - r.top) : 0;
+    return isBottomStrip ? Math.max(0, r.top) : vh;
+  }
+
+  function bottomInset(): number {
+    const vh = window.innerHeight;
+    const strip = vh - crowdViewportBottom();
     // Çok kısa ekranlarda (yatay telefon) kök alan sıfıra inmesin.
     return Math.round(Math.min(strip + REVEAL_PAD_PX, vh * 0.6));
   }
@@ -316,6 +309,31 @@ export function mountUI(
     });
   } else {
     inView = true;
+  }
+
+  // Ekranın alt sınırına ulaşan kartlar, ekranın üstünden çıksalar da hesaba katılır.
+  // Yukarı kaydırınca tekrar bu sınırın altına düşenler hesaptan çıkar.
+  let crowdFrame = 0;
+  function scheduleCrowdScroll(): void {
+    if (crowdFrame) return;
+    crowdFrame = requestAnimationFrame(() => {
+      crowdFrame = 0;
+      const bottom = crowdViewportBottom();
+      const reached = new Set<string>();
+      for (const [id, card] of cards) {
+        if (card.el.getBoundingClientRect().top < bottom) reached.add(id);
+      }
+      handlers.onCrowdScroll(reached);
+    });
+  }
+
+  window.addEventListener('scroll', scheduleCrowdScroll, { passive: true });
+  window.addEventListener('resize', scheduleCrowdScroll, { passive: true });
+  if (typeof ResizeObserver === 'function') {
+    const layout = new ResizeObserver(scheduleCrowdScroll);
+    layout.observe(list);
+    layout.observe(q<HTMLElement>(root, '.page'));
+    layout.observe(crowdEl);
   }
 
   // ---- Kalabalık sayacı ----
@@ -381,6 +399,7 @@ export function mountUI(
       }
       updateStatus();
       if (inView) startReveal();
+      scheduleCrowdScroll();
     },
   };
 }
