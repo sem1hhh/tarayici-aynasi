@@ -1118,3 +1118,14 @@ a {
     font-size: 0.66rem;
   }
 }
+
+/* "Kendini koru" üstündeki dinamik hüküm cümlesi */
+.hidden-verdict {
+  margin-block: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}

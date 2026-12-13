@@ -80,6 +80,8 @@ const SKELETON = `
 
   <section class="section typing" id="yazma"></section>
 
+  <p class="section hidden-verdict" hidden></p>
+
   <section class="section protect" aria-labelledby="koru-title">
     <p class="kicker">Kendini koru</p>
     <h2 id="koru-title">Gerçek hayatta bu kapatma tuşları yok</h2>
@@ -164,6 +166,7 @@ export function mountUI(
   const crowdCanvas = q<HTMLCanvasElement>(root, '.crowd-canvas');
   const crowdSelf = q<HTMLElement>(root, '.crowd-self');
   const crowdCount = q<HTMLElement>(root, '.crowd-count');
+  const verdict = q<HTMLParagraphElement>(root, '.hidden-verdict');
 
   // Tümünü sustur / Geri aç: kartların kendi anahtarlarına basar, böylece
   // sansür şeridi, offLine ve kalabalık animasyonu aynı yoldan işler.
@@ -211,6 +214,14 @@ export function mountUI(
 
   function updateStatus(): void {
     const total = cards.size;
+    const hiddenCount = latest.filter((s) => !s.supported).length;
+    verdict.hidden = total === 0;
+    verdict.textContent =
+      hiddenCount === 0
+        ? 'Tarayıcın her şeyi döktü. Hiç sır tutamıyor.'
+        : hiddenCount <= 3
+          ? `Tarayıcın ${hiddenCount} sinyali saklayabildi. İyi deneme ama yetmez.`
+          : `Tarayıcın ${hiddenCount} sinyali sakladı. Helal olsun, zor lokmasın.`;
     if (running || queue.length > 0) {
       const shown = total - queue.length;
       status.setAttribute('aria-busy', 'true');
