@@ -13,6 +13,13 @@ import { mountTypingTest } from './typing';
 // Birleştirme: sinyaller → kartlar + kalabalık; toggle → kalabalık; davranış → toast.
 // Kaynaklar farklı hızlarda gelir: yerel sinyaller, konum (tek ağ isteği), yazma testi.
 const root = document.querySelector<HTMLDivElement>('#app')!;
+
+// DevTools'u açana küçük bir not.
+console.log(
+  "%cGİZLİ%c DevTools'u açtığını gördük. Haklısın, güvenme — Network sekmesine bak: konum dışında hiçbir istek çıkmadı.",
+  'background:#e8553a;color:#0b0b0b;font:700 11px monospace;padding:2px 6px;letter-spacing:.1em',
+  'color:#e8553a;font:13px Georgia,serif;padding-left:6px',
+);
 const priority = new Map([['ekran', 0], ['konum', 1], ['saat-dilimi', 2]]);
 const browserName = browser();
 const safariLike = browserName === 'safari' || isIOSLike();
