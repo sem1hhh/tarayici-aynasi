@@ -1129,3 +1129,34 @@ a {
   border-left: 3px solid var(--accent);
   padding-left: 12px;
 }
+
+/* ---------- Geniş masaüstü: kartlar + kalabalık ortalanmış iki sütun ---------- */
+@media (min-width: 1200px) {
+  #app {
+    display: grid;
+    grid-template-columns: minmax(0, 760px) 360px;
+    column-gap: 48px;
+    justify-content: center;
+    align-items: start;
+  }
+
+  .page {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    max-width: 760px;
+    margin: 0;
+  }
+
+  /* Sağ alt köşeye fixed değil, kart sütununun yanında yapışkan. */
+  .crowd {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 15vh;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+  }
+}
