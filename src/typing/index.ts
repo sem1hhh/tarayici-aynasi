@@ -3,6 +3,7 @@
 
 import type { SignalResult } from '../types';
 import { buildOutcome, TARGET, TR_LETTERS, type Row, type TypingEvent, type TypingOutcome } from './analyze';
+import { createRhythmStrip } from './rhythm';
 import './typing.css';
 
 const REVEAL_STEP_MS = 200;
@@ -92,7 +93,8 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
   status.setAttribute('aria-live', 'polite');
   status.textContent = 'İlk harfe bastığın an kronometre başlar. Enter\'a bas, "Bitir" de ya da bitince 1 sn bekle.';
 
-  form.append(label, input, actions, status);
+  const rhythm = createRhythmStrip();
+  form.append(label, input, rhythm.el, actions, status);
 
   // --- Sonuç -----------------------------------------------------------------
   const result = el('div', 'typing__result');
@@ -128,6 +130,8 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
     prevLen = 0;
     done = false;
     input.value = '';
+    rhythm.reset();
+    input.after(rhythm.el); // şerit sonuçtan forma geri döner
     input.readOnly = false;
     finishBtn.disabled = false;
     actions.hidden = false;
@@ -154,6 +158,7 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
       len,
       prevLen,
     });
+    rhythm.push(events[events.length - 1].t, len < events[events.length - 1].prevLen);
     prevLen = len;
     if (events.length === 1) status.textContent = 'Ölçülüyor…';
 
@@ -229,7 +234,8 @@ export function mountTypingTest(container: HTMLElement, onResult: (r: SignalResu
       input.focus();
     });
 
-    result.append(title, list, letters, again);
+    const rhythmNote = el('p', 'typing__rhythm-note', 'Bu ritim senin parmak izin. İki kişinin ritmi aynı olmaz.');
+    result.append(title, list, letters, rhythm.el, rhythmNote, again);
     result.hidden = false;
     status.textContent = 'Dosya kapandı.';
     reveal(lines);
