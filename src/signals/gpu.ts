@@ -1,5 +1,5 @@
-import type { SignalResult } from '../types';
-import { ok, unsupported } from './util';
+import type { Confidence, SignalResult } from '../types';
+import { browser, ok, unsupported } from './util';
 
 const ID = 'gpu';
 const LABEL = 'Ekran kartı';
@@ -29,19 +29,62 @@ function readRenderer(): string | null {
   }
 }
 
-export function cleanRenderer(r: string): string {
-  let s = r.trim();
-  const m = s.match(/^ANGLE \((.*)\)$/);
-  if (m) {
-    const parts = m[1].split(', ');
-    s = parts.length >= 2 ? parts[1] : parts[0];
+const OR_SIMILAR = /,?\s*or similar\s*$/i;
+
+/** Firefox'un bilerek sadeleştirdiği ad mı? (", or similar" eki ya da Firefox'un kendisi) */
+export function isFuzzyRenderer(r: string): boolean {
+  return OR_SIMILAR.test(r.trim()) || browser() === 'firefox';
+}
+
+/** En dış seviyedeki virgüllerden böler; iç parantezlerdeki virgüller ("(radeonsi, navi21)") bölünmez. */
+function splitTop(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
   }
-  return s
-    .replace(/^ANGLE Metal Renderer:\s*/, '')
-    .replace(/\s*\(0x[0-9a-f]+\)/i, '')
-    .replace(/\s+(Direct3D|OpenGL|Vulkan|Metal).*$/i, '')
-    .replace(/,?\s*Unspecified Version/i, '')
-    .trim();
+  out.push(cur.trim());
+  return out;
+}
+
+/** Eşi olmayan parantezleri atar: "GTX 980 (" → "GTX 980", "a) b" → "a b". */
+function balanceParens(s: string): string {
+  const drop = new Set<number>();
+  const open: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') open.push(i);
+    else if (s[i] === ')') {
+      if (open.length) open.pop();
+      else drop.add(i);
+    }
+  }
+  for (const i of open) drop.add(i);
+  let out = '';
+  for (let i = 0; i < s.length; i++) if (!drop.has(i)) out += s[i];
+  return out.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+export function cleanRenderer(r: string): string {
+  // 1) Firefox eki ", or similar" ham metinden ÖNCE sökülür; yoksa ANGLE kalıbı eşleşmez.
+  let s = r.trim().replace(OR_SIMILAR, '').trim();
+  // 2) ANGLE (Üretici, Ad ..., Arka uç) → Ad. Kapanış parantezi eksik/kesik olsa da yakala.
+  const m = s.match(/^ANGLE\s*\((.*?)\)?\s*$/);
+  if (m) {
+    const parts = splitTop(m[1]).filter(Boolean);
+    s = parts.length >= 2 ? parts[1] : parts[0] || '';
+  }
+  s = s
+    .replace(/^ANGLE Metal Renderer:\s*/i, '')
+    .replace(/\s*\(0x[0-9a-f]+\)/gi, '')
+    .replace(/\s+(Direct3D|D3D\d|OpenGL|Vulkan|Metal).*$/i, '')
+    .replace(/,?\s*Unspecified Version/i, '');
+  return balanceParens(s).replace(/[,\s]+$/, '');
 }
 
 export function getGpu(): SignalResult {
@@ -51,12 +94,15 @@ export function getGpu(): SignalResult {
   }
   const raw = r.length > 70 ? r.slice(0, 69) + '…' : r;
   const name = cleanRenderer(r);
+  // Firefox adı bilerek sadeleştirir → "öyle diyor" dallarında bile en fazla 'yuksek'.
+  const fuzzy = isFuzzyRenderer(r);
+  const said: Confidence = fuzzy ? 'yuksek' : 'kesin';
 
   if (/^Apple GPU$/i.test(name)) {
     return ok(ID, LABEL, raw, "Ekran kartın kendini sadece \"Apple GPU\" diye tanıtıyor. Safari modeli saklıyor; ama bir Apple cihazında olduğun büyük ihtimalle belli.", HOW, 'yuksek', 0.2);
   }
-  if (/or similar/i.test(name)) {
-    return ok(ID, LABEL, raw, `Ekran kartın "${name.replace(/,?\s*or similar/i, '')}" gibi bir şey. Tarayıcın bunu bilerek bulanıklaştırıyor; yakın ama tam değil.`, HOW, 'tahmin', 0.1);
+  if (OR_SIMILAR.test(r.trim()) && name) {
+    return ok(ID, LABEL, raw, `Ekran kartın "${name}" gibi bir şey. Tarayıcın bunu bilerek bulanıklaştırıyor; yakın ama tam değil.`, HOW, 'yuksek', 0.1);
   }
   if (!name || /^(WebKit WebGL|Mozilla|Generic|Disabled)/i.test(name)) {
     return ok(ID, LABEL, raw, `Ekran kartın kimliğini vermedi ("${name || '?'}"). Tarayıcın seni korumuş, tebrikler.`, HOW, 'tahmin', 0.3);
@@ -65,16 +111,16 @@ export function getGpu(): SignalResult {
     return ok(ID, LABEL, raw, `Grafikler yazılımla çiziliyor (${name}). Büyük ihtimalle sanal makinedesin ya da donanım hızlandırma kapalı.`, HOW, 'tahmin', 0.02);
   }
   if (/RTX|GTX|Radeon RX|Arc A/i.test(name)) {
-    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Bu siteyi oyun sanmadın umarım.`, HOW, 'kesin', 0.08);
+    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Bu siteyi oyun sanmadın umarım.`, HOW, said, 0.08);
   }
   if (/Apple M\d/i.test(name)) {
-    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Pahalı silikon.`, HOW, 'kesin', 0.06);
+    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Pahalı silikon.`, HOW, said, 0.06);
   }
   if (/Intel/i.test(name)) {
-    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Dahili grafik; mütevazı ama iş görür.`, HOW, 'kesin', 0.15);
+    return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor). Dahili grafik; mütevazı ama iş görür.`, HOW, said, 0.15);
   }
   if (/Adreno|Mali|PowerVR|Xclipse|Immortalis/i.test(name)) {
-    return ok(ID, LABEL, raw, `Grafik çipin: ${name} (öyle diyor). Büyük ihtimalle cebinde taşıdığın bir cihaz.`, HOW, 'kesin', 0.1);
+    return ok(ID, LABEL, raw, `Grafik çipin: ${name} (öyle diyor). Büyük ihtimalle cebinde taşıdığın bir cihaz.`, HOW, 'yuksek', 0.1);
   }
-  return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor).`, HOW, 'kesin', 0.05);
+  return ok(ID, LABEL, raw, `Ekran kartın: ${name} (öyle diyor).`, HOW, said, 0.05);
 }

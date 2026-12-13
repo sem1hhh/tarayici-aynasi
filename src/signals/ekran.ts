@@ -1,4 +1,4 @@
-import type { SignalResult } from '../types';
+import type { Confidence, SignalResult } from '../types';
 import { ok, unsupported } from './util';
 
 const ID = 'ekran';
@@ -30,17 +30,24 @@ export function getEkran(): SignalResult {
   const d = fmt(dpr);
   const raw = `${w}×${h} @${d}x`;
 
+  // Rozet = çıkarımdan ne kadar eminiz. 3x masaüstünde yakınlaştırmayla da çıkabilir → "telefon" sadece tahmin.
   let line: string;
+  let conf: Confidence;
   if (dpr >= 3) {
-    line = `Piksel yoğunluğu ${d}x. Telefonunun ekranı gözünden keskin; pikselleri boşuna arama.`;
+    line = `Piksel yoğunluğu ${d}x. Büyük ihtimalle bir telefondasın (ya da sayfayı epey yakınlaştırdın); pikselleri boşuna arama.`;
+    conf = 'tahmin';
   } else if (dpr >= 2) {
     line = `Yüksek yoğunluklu bir ekran (${d}x). Büyük ihtimalle pahalı zevklerin var.`;
+    conf = 'tahmin';
   } else if (dpr > 1) {
     line = `Piksel oranın ${d}x. Ya ekran ölçeklendirmesi açık ya da sayfayı yakınlaştırdın; sanırım ilki.`;
+    conf = 'tahmin';
   } else if (dpr < 1) {
     line = `Piksel oranın ${d}x. Sayfayı uzaklaştırmışsın; her şeyi aynı anda görmek istiyorsun.`;
+    conf = 'yuksek';
   } else {
     line = 'Piksel oranın 1x. Klasik, dürüst bir ekran; her piksel tek başına.';
+    conf = 'kesin';
   }
   if (Math.max(w, h) >= 2560) line += ` ${Math.max(w, h)} piksel genişlik; masan da geniştir herhalde.`;
 
@@ -48,5 +55,5 @@ export function getEkran(): SignalResult {
   let share = common ? 0.15 : 0.05;
   if (dpr % 1 !== 0) share *= 0.5; // kesirli oranlar daha nadir
 
-  return ok(ID, LABEL, raw, line, HOW, 'kesin', share);
+  return ok(ID, LABEL, raw, line, HOW, conf, share);
 }

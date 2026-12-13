@@ -50,7 +50,7 @@ export async function getPil(): Promise<SignalResult> {
       return ok(ID, LABEL, raw, 'Pil %100 ve şarjda. Ya masaüstü bilgisayardasın ya da prizden hiç ayrılmıyorsun, büyük ihtimalle ilki.', HOW, 'tahmin', 0.3);
     }
     if (b.charging) {
-      return ok(ID, LABEL, raw, `Şarjdasın, pil %${p}. Büyük ihtimalle prize yakın bir yerde oturuyorsun.`, HOW, 'kesin', 0.25);
+      return ok(ID, LABEL, raw, `Şarjdasın, pil %${p}. Büyük ihtimalle prize yakın bir yerde oturuyorsun.`, HOW, 'tahmin', 0.25);
     }
     if (p <= 20) {
       return ok(ID, LABEL, raw, `Pil %${p} ve şarjda değilsin. Bu sayfayı okurken şarj aletini aramaya başla.`, HOW, 'kesin', 0.1);

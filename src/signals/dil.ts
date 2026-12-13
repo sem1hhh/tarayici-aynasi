@@ -36,6 +36,7 @@ export function getDil(): SignalResult {
   const uniq = new Set(bases).size;
 
   let line: string;
+  let conf: 'kesin' | 'yuksek' = 'kesin';
   if (first === 'tr' && hasEn) {
     line = 'Tarayıcın Türkçe konuşuyor ama yedekte İngilizce de var. Altyazısız dizi mi izliyorsun?';
   } else if (first === 'tr' && uniq === 1) {
@@ -48,6 +49,7 @@ export function getDil(): SignalResult {
     line = 'Tarayıcın İngilizce konuşuyor. Bu Türkçe sayfayı okuyabiliyorsan saygılar.';
   } else if (hasTr) {
     line = `Tarayıcının ilk dili ${langName(first)}, ama Türkçe de listede. Büyük ihtimalle iki dünya arasında yaşıyorsun.`;
+    conf = 'yuksek';
   } else {
     line = `Tarayıcın ${langName(first)} öncelikli. Bu sayfada pek sık rastlanmıyor; kalabalıktan hemen ayrıldın.`;
   }
@@ -56,5 +58,5 @@ export function getDil(): SignalResult {
   let share = BASE_SHARE[first] ?? 0.02;
   if (uniq > 1) share *= 0.6; // ek diller kombinasyonu daraltır (temsili)
 
-  return ok(ID, LABEL, list.slice(0, 4).join(', ') + (list.length > 4 ? ', …' : ''), line, HOW, 'kesin', share);
+  return ok(ID, LABEL, list.slice(0, 4).join(', ') + (list.length > 4 ? ', …' : ''), line, HOW, conf, share);
 }

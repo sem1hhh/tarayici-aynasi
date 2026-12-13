@@ -6,7 +6,9 @@ const LABEL = 'Pencere';
 const HOW = 'Sayfanın gördüğü alanı (`innerWidth`/`innerHeight`) ekranın kullanılabilir alanıyla (`screen.availWidth`/`availHeight`) karşılaştırdım. Aradaki fark pencereyi nasıl açtığını ele veriyor.';
 
 // Tarayıcı farkları:
-// - Mobilde pencere hep tam ekran; oran anlamsız → ayrı cümle.
+// - Telefon/tablette pencere genelde tam ekran; oran pek anlamlı değil → ayrı, temkinli cümle.
+//   iPad Split View / Stage Manager ve Android tablet çoklu pencerede tam ekran DEĞİLDİR; bu yüzden "genelde" diyoruz.
+//   (iOS'ta screen.width döndürmeyle yer değiştirmediği için oranla dal seçmeye güvenmiyoruz.)
 // - Chrome'da sayfa yakınlaştırması innerWidth'i (CSS px) küçültür ama screen.* aynı kalır → oran yanıltabilir, bu yüzden "tahmin".
 // - DevTools açıkken innerWidth/innerHeight küçülür (bu da aslında bir ipucu).
 // - Firefox resistFingerprinting açıkken screen = pencere boyutu raporlanır → hep "tam ekran" görünür.
@@ -30,7 +32,7 @@ export function getPencere(): SignalResult {
   const raw = `${iw}×${ih} / ${aw}×${ah} (%${pct})`;
 
   if (isMobile()) {
-    return ok(ID, LABEL, raw, 'Telefonda pencere zaten tam ekran; burada kaçacak bir köşe yok. Bu sinyal sende pek bir şey anlatmıyor.', HOW, 'yuksek', 0.55);
+    return ok(ID, LABEL, raw, 'Büyük ihtimalle telefon ya da tabletteysin; orada pencere genelde tam ekran açılır, kaçacak köşe az. Bu sinyal sende pek bir şey anlatmıyor.', HOW, 'tahmin', 0.55);
   }
   if (rw >= 0.97 && rh < 0.7) {
     return ok(ID, LABEL, raw, 'Genişlik tam ama yükseklik eksik. Büyük ihtimalle altta DevTools açık. Bizi mi inceliyorsun?', HOW, 'tahmin', 0.03);

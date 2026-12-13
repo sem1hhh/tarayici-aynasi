@@ -16,3 +16,5 @@
 
 ## Orkestratör notu
 - Kalabalık hesabı saf çarpımdan "kapalı bit / toplam bit" doğrusal ölçeğine çevrildi (kullanıcı kararı): saf çarpımda tek sinyal kapatmak kalabalığı 1'de bırakıyordu. Dil kapalı → ~197 nokta. Jüriye "temsilidir" diye anlatılmalı.
+- Kontrol denetimi (`reports/kontrol.md`, 7/10): P0 ve P1'in tümü düzeltildi (F1, F2 raporları). P2'lerden sadece favicon yapıldı; diğer P2'ler raporda dosya:satır ile duruyor.
+- Doğrulanmadı: masaüstünde "sen" noktasının ortaya taşınması (sadece koddan), behavior zoom tespiti (sahte window ile Node'da), tümü gerçek Safari/Firefox'ta.

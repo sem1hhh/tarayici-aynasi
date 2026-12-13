@@ -10,6 +10,12 @@ import type { SignalResult } from '../types';
 import { createCard, type CardHandle } from './cards';
 import { createToast } from './toast';
 
+export interface UIHandlers {
+  onToggle(id: string, on: boolean): void;
+  /** Kart göründüğü (belirme animasyonu başladığı) anda, her id için yalnızca bir kez. */
+  onReveal(id: string): void;
+}
+
 export interface UI {
   renderSignals(signals: SignalResult[]): void; // kartları satır satır belirterek çizer
   showToast(msg: string): void;
@@ -21,6 +27,11 @@ export interface UI {
 const REVEAL_STEP_MS = 240;
 /** Bulgulara gelirken yapılan kaydırma/tıklama, gösterimi hemen atlatmasın. */
 const SKIP_GRACE_MS = 600;
+/**
+ * Bulgular "görünür" sayılmadan önce durum satırının, yapışkan şeridin üstünde bu kadar
+ * yukarı çıkması gerekir. Böylece ilk kart şeridin arkasında değil, gözün önünde belirir.
+ */
+const REVEAL_PAD_PX = 72;
 
 // Statik iskelet: sinyal verisi içermez, sinyaller daima textContent ile yazılır.
 const SKELETON = `
@@ -114,11 +125,11 @@ function q<T extends Element>(root: ParentNode, selector: string): T {
 
 export function mountUI(
   root: HTMLElement,
-  handlers: { onToggle(id: string, on: boolean): void },
+  handlers: UIHandlers,
 ): UI {
   root.innerHTML = SKELETON;
 
-  const findings = q<HTMLElement>(root, '#bulgular');
+  const crowdEl = q<HTMLElement>(root, '.crowd');
   const list = q<HTMLOListElement>(root, '.cards');
   const status = q<HTMLElement>(root, '.scan-status');
   const crowdCanvas = q<HTMLCanvasElement>(root, '.crowd-canvas');
@@ -132,6 +143,7 @@ export function mountUI(
 
   // ---- Satır satır belirme (kart belirmesi = tespit) ----
   const queue: HTMLLIElement[] = [];
+  const revealedIds = new Set<string>();
   let inView = false;
   let running = false;
   let startedAt = 0;
@@ -162,13 +174,23 @@ export function mountUI(
     updateStatus();
   }
 
+  /** Kartı görünür yap ve orkestratöre bildir (aynı id için bir kez: tespit = ayırt edilme). */
+  function show(card: HTMLLIElement): void {
+    card.hidden = false;
+    const id = card.dataset.id;
+    if (id && !revealedIds.has(id)) {
+      revealedIds.add(id);
+      handlers.onReveal(id);
+    }
+  }
+
   function revealNext(): void {
     const card = queue.shift();
     if (!card) {
       finish();
       return;
     }
-    card.hidden = false;
+    show(card);
     card.classList.add('card--enter');
     // Animasyon bitince sınıfı kaldır: son durum animasyonun fill'ine bağlı kalmasın.
     const done = (e: AnimationEvent): void => {
@@ -182,7 +204,7 @@ export function mountUI(
   }
 
   function skipAll(): void {
-    while (queue.length) queue.shift()!.hidden = false;
+    while (queue.length) show(queue.shift()!);
     // Yarım kalan satır animasyonları da anında tamamlansın.
     list.querySelectorAll('.card--enter').forEach((c) => c.classList.remove('card--enter'));
     finish();
@@ -199,6 +221,8 @@ export function mountUI(
     revealNext();
   }
 
+  // Gösterim yalnızca bulgular görünür olunca başlar (startReveal), bu yüzden `running` zaten
+  // "bölüm görüldü" demektir: açılıştaki ilk kaydırma kartları önceden açamaz.
   function onUserSkip(): void {
     if (running && performance.now() - startedAt > SKIP_GRACE_MS) skipAll();
   }
@@ -206,15 +230,45 @@ export function mountUI(
     window.addEventListener(type, onUserSkip, { passive: true });
   }
 
+  // Görünürlük: durum satırı (kartların hemen üstü), alttaki yapışkan şeridin ÜSTÜNDEKİ görünür
+  // alana REVEAL_PAD_PX kadar girince. Mobilde şerit ekranın altını örter; masaüstünde panel
+  // sağda olduğu için alttan yalnızca pay düşülür. Düzen değişince (döndürme, 960px eşiği)
+  // gözlemci yeni payla yeniden kurulur.
+  function bottomInset(): number {
+    const vh = window.innerHeight;
+    const r = crowdEl.getBoundingClientRect();
+    const isBottomStrip = r.width >= window.innerWidth * 0.9 && r.bottom >= vh - 1;
+    const strip = isBottomStrip ? Math.max(0, vh - r.top) : 0;
+    // Çok kısa ekranlarda (yatay telefon) kök alan sıfıra inmesin.
+    return Math.round(Math.min(strip + REVEAL_PAD_PX, vh * 0.6));
+  }
+
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        inView = entries.some((e) => e.isIntersecting);
-        if (inView) startReveal();
-      },
-      { threshold: 0.15 },
-    );
-    io.observe(findings);
+    let io: IntersectionObserver | null = null;
+    let inset = -1;
+    const observe = (): void => {
+      const next = bottomInset();
+      if (next === inset) return;
+      inset = next;
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) => {
+          // Hızlı kaydırmada satır bir karede üstten çıkabilir: geçilmişse de görülmüş say.
+          inView = entries.some(
+            (e) => e.isIntersecting || e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0),
+          );
+          if (inView) startReveal();
+        },
+        { rootMargin: `0px 0px -${next}px 0px`, threshold: 0 },
+      );
+      io.observe(status);
+    };
+    observe();
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(observe, 150);
+    });
   } else {
     inView = true;
   }

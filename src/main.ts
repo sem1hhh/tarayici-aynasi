@@ -10,11 +10,17 @@ const root = document.querySelector<HTMLDivElement>('#app')!;
 
 let signals: SignalResult[] = [];
 const off = new Set<string>();
+// Kalabalık yalnızca kullanıcının gördüğü kartlarla daralır: tespit = ayırt edilme.
+const revealed = new Set<string>();
 
 const ui = mountUI(root, {
   onToggle(id, on) {
     if (on) off.delete(id);
     else off.add(id);
+    updateCrowd();
+  },
+  onReveal(id) {
+    revealed.add(id);
     updateCrowd();
   },
 });
@@ -25,7 +31,7 @@ const crowd = createCrowd(ui.crowdCanvas, {
 
 function updateCrowd() {
   const supported = signals.filter((s) => s.supported);
-  crowd.setActive(supported.filter((s) => !off.has(s.id)), supported);
+  crowd.setActive(supported.filter((s) => revealed.has(s.id) && !off.has(s.id)), supported);
 }
 
 startBehavior((msg) => ui.showToast(msg));

@@ -155,9 +155,14 @@ export function createCrowd(
     const offY = (h - rows * cell) / 2;
     const lastRowCount = TOTAL - (rows - 1) * cols;
     const lastOffX = offX + ((cols - lastRowCount) * cell) / 2; // son satır ortalı
+    // "Sen" noktası ızgaranın ortasındaki hücreye konur: parıltı (shadowBlur) ve halka kenarda kesilmesin.
+    // Yalnızca iki noktanın KONUMU yer değiştirir; rank (sönme sırası) aynı kalır.
+    const midRow = rows > 1 ? Math.floor((rows - 1) / 2) : 0;
+    const centerSlot = Math.min(TOTAL - 1, midRow * cols + Math.floor(cols / 2));
     for (let i = 0; i < TOTAL; i++) {
-      const r = Math.floor(i / cols);
-      const c = i - r * cols;
+      const slot = i === selfIndex ? centerSlot : i === centerSlot ? selfIndex : i;
+      const r = Math.floor(slot / cols);
+      const c = slot - r * cols;
       const ox = r === rows - 1 ? lastOffX : offX;
       px[i] = ox + (c + 0.5) * cell;
       py[i] = offY + (r + 0.5) * cell;

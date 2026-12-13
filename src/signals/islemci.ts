@@ -26,5 +26,7 @@ export function getIslemci(): SignalResult {
   else line = `${n} çekirdek. Burada derleme mi yapıyorsun, yoksa sadece gösteriş mi?`;
   if (capped) line += ` (${browser() === 'safari' ? 'Safari' : 'iOS'} bu sayıyı sınırlayabiliyor; gerçeği daha fazla olabilir.)`;
 
-  return ok(ID, LABEL, `${n} çekirdek`, line, HOW, capped ? 'yuksek' : 'kesin', SHARE[n] ?? 0.03);
+  // ≤2 çekirdek cümlesi bir çıkarım (emektar cihaz mı, gizleyen tarayıcı mı?) → tahmin.
+  const conf = n <= 2 ? 'tahmin' : capped ? 'yuksek' : 'kesin';
+  return ok(ID, LABEL, `${n} çekirdek`, line, HOW, conf, SHARE[n] ?? 0.03);
 }

@@ -2,7 +2,7 @@
 // Hiçbir veri saklanmaz/gönderilmez; izin isteyen API ve pano okuma yoktur. Toast çizimi UI'ın işidir,
 // burada yalnızca onToast(msg) çağrılır.
 
-type Kind = 'wheel-touchpad' | 'wheel-mouse' | 'away' | 'resize' | 'rotate' | 'copy' | 'idle';
+type Kind = 'wheel-touchpad' | 'wheel-mouse' | 'away' | 'resize' | 'zoom' | 'rotate' | 'copy' | 'idle';
 
 const SAME_KIND_GAP_MS = 8000; // aynı türden iki mesaj arası en az
 const ANY_GAP_MS = 2500; // herhangi iki mesaj arası en az (fazlası düşürülür, kuyruk yok)
@@ -128,8 +128,23 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
   // >%15 yükseklik değişimine bakılır. Döndürme en-boy oranının tersine dönmesinden (ve varsa
   // orientationchange / screen.orientation change olayından) anlaşılır.
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  //
+  // Yakınlaştırma / DevTools: Ctrl/⌘ +/- ve DevTools açılması da innerWidth/innerHeight'ı değiştirip resize
+  // tetikler, ama kullanıcı pencereye dokunmamıştır.
+  // - devicePixelRatio değiştiyse bunu yakınlaştırma sayarız (Chrome/Edge/Firefox/Safari masaüstünde sayfa zoom'u
+  //   dpr'ı değiştirir). Pencereyi farklı dpr'lı bir monitöre taşımak da dpr'ı değiştirir; cümle bu yüzden temkinli.
+  // - Mobil pinch-zoom dpr'ı değiştirmez, visualViewport.scale'i değiştirir → sessiz kalırız.
+  // - outerWidth/outerHeight (dış pencere) aynı kalıp yalnızca iç alan değiştiyse (DevTools, yan panel, indirme
+  //   çubuğu) "pencereyi küçülttün" demeyiz. Safari: outerWidth pencere çerçevesini verir ve Web Inspector'ı yanaştırmak
+  //   onu değiştirmez; ama iOS Safari'de outerWidth ekran/pencere ile aynı ya da 0 olabilir, Firefox RFP de iç boyuta
+  //   yuvarlayabilir. Bu yüzden outer kontrolünü yalnız dokunmatik olmayan cihazda (pointer: coarse değil) ve değer > 0 iken kullanıyoruz.
+  const vvScale = () => (window.visualViewport ? window.visualViewport.scale : 1);
   let baseW = window.innerWidth;
   let baseH = window.innerHeight;
+  let baseDpr = window.devicePixelRatio || 1;
+  let baseOuterW = window.outerWidth || 0;
+  let baseOuterH = window.outerHeight || 0;
+  let baseScale = vvScale();
   let rotateHint = false;
   let resizeTimer: number | undefined;
 
@@ -146,20 +161,58 @@ export function startBehavior(onToast: (msg: string) => void): () => void {
     const widthChanged = dw !== 0;
     const heightSignificant = !coarse && baseH > 0 && Math.abs(dh) / baseH > RESIZE_SIGNIFICANT;
 
-    if (rotated) {
+    const dpr = window.devicePixelRatio || 1;
+    const outerW = window.outerWidth || 0;
+    const outerH = window.outerHeight || 0;
+    const scale = vvScale();
+    const prevDpr = baseDpr;
+    const prevOuterW = baseOuterW;
+    const prevOuterH = baseOuterH;
+    const prevScale = baseScale;
+    const syncBase = () => {
       baseW = w;
       baseH = h;
+      baseDpr = dpr;
+      baseOuterW = outerW;
+      baseOuterH = outerH;
+      baseScale = scale;
+    };
+
+    if (rotated) {
+      syncBase();
       emit('rotate', 'Telefonu çevirdin. Ekran döndü, sen hâlâ aynı kişisin.');
+      return;
+    }
+    if (Math.abs(dpr - prevDpr) > 0.001) {
+      // Sayfa zoom'u (ya da dpr'ı farklı bir monitöre geçiş): pencere küçültme/büyütme cümlesi söylenmez.
+      syncBase();
+      emit(
+        'zoom',
+        dpr > prevDpr
+          ? 'Yakınlaştırdın sanırım. Yazılar büyüdü; biz de seni daha net görüyoruz.'
+          : 'Uzaklaştırdın sanırım. Geri çekilmek de seni gizlemez.',
+      );
+      return;
+    }
+    if (Math.abs(scale - prevScale) > 0.01) {
+      // Mobil pinch-zoom: pencere değişmedi, sadece bakış alanı. Sessiz kal.
+      syncBase();
+      return;
+    }
+    if (!coarse && outerW > 0 && outerH > 0 && outerW === prevOuterW && outerH === prevOuterH) {
+      // Dış pencere aynı, yalnız iç alan değişti (büyük ihtimalle DevTools ya da bir yan panel). Sessiz kal.
+      syncBase();
       return;
     }
     if (!widthChanged && !heightSignificant) {
       // Adres çubuğu gibi küçük oynamalar: tabanı güncelle ama konuşma.
       baseH = h;
+      baseOuterW = outerW;
+      baseOuterH = outerH;
       return;
     }
     const grew = w * h > baseW * baseH;
-    baseW = w;
-    baseH = h;
+    syncBase();
     emit(
       'resize',
       grew
