@@ -319,10 +319,40 @@ a {
 }
 
 .section {
-  background: rgba(13, 12, 10, 0.22);
+  background: var(--bg);
   max-width: 680px;
   margin: 0 auto;
   padding: 56px var(--safe-gutter);
+}
+
+.findings {
+  background: transparent;
+}
+
+.findings > :not(.cards) {
+  background: var(--bg);
+}
+
+/* Açılış dışındaki sahne yalnız kart ızgarasının boşluklarından görünür. */
+@supports (clip-path: inset(0 -100vmax)) {
+  .section {
+    position: relative;
+    clip-path: inset(0 -100vmax);
+  }
+
+  .cards {
+    position: relative;
+  }
+
+  .section:not(.findings)::before,
+  .cards::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    outline: 100vmax solid var(--bg);
+    pointer-events: none;
+  }
 }
 
 /* Boş kalırsa (yazma testi monte edilmediyse) yer kaplamasın. */
@@ -412,7 +442,7 @@ a {
 
 .card {
   counter-increment: rec;
-  background: rgba(35, 32, 27, 0.62);
+  background: #141210;
   border: 1px solid var(--line);
   padding: 0 12px 2px 14px;
   min-width: 0;
@@ -785,10 +815,9 @@ a {
   pointer-events: none;
 }
 
-/* Mobilde kart tam merkeze gelse de ziyaretçinin son noktası okunur. */
 .crowd-self {
   position: fixed;
-  z-index: 2;
+  z-index: 0;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);

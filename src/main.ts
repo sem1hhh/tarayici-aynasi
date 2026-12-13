@@ -3,6 +3,7 @@ import type { SignalResult } from './types';
 import { collectSignals } from './signals';
 import { collectExtraSignals, fetchKonum } from './signals/extra';
 import { collectMobileSignals, isMobile } from './signals/mobile';
+import { browser, isIOSLike } from './signals/util';
 import { startMobileBehavior } from './mobileBehavior';
 import { startBehavior } from './behavior';
 import { createCrowd } from './crowd';
@@ -12,6 +13,9 @@ import { mountTypingTest } from './typing';
 // Birleştirme: sinyaller → kartlar + kalabalık; toggle → kalabalık; davranış → toast.
 // Kaynaklar farklı hızlarda gelir: yerel sinyaller, konum (tek ağ isteği), yazma testi.
 const root = document.querySelector<HTMLDivElement>('#app')!;
+const priority = new Map([['ekran', 0], ['konum', 1], ['saat-dilimi', 2]]);
+const browserName = browser();
+const safariLike = browserName === 'safari' || isIOSLike();
 
 let base: SignalResult[] = [];
 let konum: SignalResult | null = null;
@@ -42,10 +46,36 @@ function updateCrowd() {
   crowd.setActive(supported.filter((s) => reachedCards.has(s.id) && !off.has(s.id)), supported);
 }
 
+function isPrivacyFallback({ id, supported, raw }: SignalResult): boolean {
+  if (id === 'pil' && !supported && (safariLike || browserName === 'firefox')) {
+    const nav = navigator as Navigator & { getBattery?: unknown };
+    return typeof nav.getBattery !== 'function';
+  }
+  if (id === 'cihazlar') return safariLike && !supported && raw === 'liste boş';
+  if (id === 'gpu') return /^Apple GPU$/i.test(raw) || (safariLike && /^WebKit WebGL/i.test(raw));
+  return false;
+}
+
 // Yerel sinyaller gelmeden konum ya da yazma sonucu tek başına çizilmez.
 function refresh() {
   if (!base.length) return;
-  signals = [...base, ...mobileBehavior.values(), ...(konum ? [konum] : []), ...(yazma ? [yazma] : [])];
+  const candidates = [...base, ...mobileBehavior.values(), konum, yazma];
+  const findings: SignalResult[] = [];
+  const privacyFallbacks: SignalResult[] = [];
+  for (const signal of candidates) {
+    if (!signal) continue;
+    if (isPrivacyFallback(signal)) {
+      privacyFallbacks.push(signal);
+    } else if (
+      signal.supported && signal.raw.trim()
+      && !(signal.id === 'referrer' && signal.raw === 'boş')
+      && !(signal.id === 'gpu' && /^(WebKit WebGL|Mozilla|Generic|Disabled)/i.test(signal.raw))
+    ) {
+      findings.push(signal);
+    }
+  }
+  findings.sort((a, b) => (priority.get(a.id) ?? 3) - (priority.get(b.id) ?? 3));
+  signals = [...findings, ...privacyFallbacks];
   ui.renderSignals(signals);
 }
 

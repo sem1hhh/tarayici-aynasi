@@ -193,7 +193,6 @@ export function mountUI(
 
   function updateStatus(): void {
     const total = cards.size;
-    if (total === 0) return;
     if (running || queue.length > 0) {
       const shown = total - queue.length;
       status.setAttribute('aria-busy', 'true');
@@ -373,12 +372,15 @@ export function mountUI(
     renderSignals(signals: SignalResult[]): void {
       latest = signals;
       const seen = new Set<string>();
+      const pending = new Set(queue);
+      queue.length = 0;
       let position: ChildNode | null = list.firstChild;
       for (const s of signals) {
         seen.add(s.id);
         const existing = cards.get(s.id);
         if (existing) {
           existing.update(s);
+          if (pending.has(existing)) queue.push(existing);
           if (existing.el !== position) list.insertBefore(existing.el, position);
           position = existing.el.nextSibling;
           continue;
@@ -393,8 +395,6 @@ export function mountUI(
         if (!seen.has(id)) {
           card.el.remove();
           cards.delete(id);
-          const i = queue.indexOf(card);
-          if (i >= 0) queue.splice(i, 1);
         }
       }
       updateStatus();

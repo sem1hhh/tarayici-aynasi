@@ -23,20 +23,18 @@ export function getSafeArea(): SignalResult {
     if (reserve === 0 || !Number.isFinite(reserve)) {
       return unsupported(SAFE_AREA, SAFE_LABEL, 'Tarayıcı kesik için boşluk bildirmedi. Çentik burada ipucu bırakmadı.', SAFE_HOW, raw);
     }
-    const line = /iPhone/i.test(ua())
-      ? `Tarayıcı ${reserve} px güvenli alan ayırdı. Büyük ihtimalle çentik ya da Dynamic Island sayfanın tepesinde nöbette.`
-      : `Tarayıcı ${reserve} px güvenli alan ayırdı. Büyük ihtimalle ekranın bir kenarı içeriğe kapalı.`;
+    const line = 'Ekranının tepesinde bir ada var. Tarayıcın bile onun etrafından dolaşıyor.';
     return ok(SAFE_AREA, SAFE_LABEL, raw, line, SAFE_HOW, 'tahmin', 0.4);
   });
 }
 
-type InApp = { name: string; from: string; marker: RegExp };
+type InApp = { name: string; marker: RegExp };
 
 const APPS: InApp[] = [
-  { name: 'Instagram', from: "Instagram'dan", marker: /\bInstagram(?:[\s/]|$)/i },
-  { name: 'WhatsApp', from: "WhatsApp'tan", marker: /\bWhatsApp(?:[\s/]|$)/i },
-  { name: 'LinkedIn', from: "LinkedIn'den", marker: /\bLinkedIn(?:App|AppId)?(?:[\s/;]|$)/i },
-  { name: 'X', from: "X'ten", marker: /\b(?:Twitter(?:Android|iPhone|iPad)?|XApp)(?:[\s/;]|$)/i },
+  { name: 'Instagram', marker: /\bInstagram(?:[\s/]|$)/i },
+  { name: 'WhatsApp', marker: /\bWhatsApp(?:[\s/]|$)/i },
+  { name: 'LinkedIn', marker: /\bLinkedIn(?:App|AppId)?(?:[\s/;]|$)/i },
+  { name: 'X', marker: /\b(?:Twitter(?:Android|iPhone|iPad)?|XApp)(?:[\s/;]|$)/i },
 ];
 
 function getInAppBrowser(): SignalResult {
@@ -47,7 +45,7 @@ function getInAppBrowser(): SignalResult {
   const app = APPS.find(({ marker }) => marker.test(value));
   if (!app) return unsupported(id, label, 'User-Agent uygulama adı vermedi. Kimden geldiğin bu kayıtta sır.', how);
   const marker = value.match(app.marker)?.[0].trim() ?? app.name;
-  return ok(id, label, `${app.name} · UA: ${marker}`, `Bu linki ${app.from} açtın.`, how, 'yuksek', 0.12);
+  return ok(id, label, `${app.name} · UA: ${marker}`, `Bu linki ${app.name}'dan açtın. Kaydırırken bulmuşsun beni.`, how, 'yuksek', 0.12);
 }
 
 function getSystemTextSize(): SignalResult {
@@ -66,7 +64,10 @@ function getSystemTextSize(): SignalResult {
     return unsupported(id, label, 'Sistem yazı boyutu bu tarayıcıdan okunmadı. Dosya tek puntoda kaldı.', how);
   }
   const raw = `${size} px`;
-  return ok(id, label, raw, `iOS sistem yazısını ${raw} olarak ölçtüm. Dosyanın puntosu bile bir ipucu.`, how, 'yuksek', size === 17 ? 0.7 : 0.15);
+  const line = size > 17
+    ? 'Telefonunda yazıları büyütmüşsün. Gözlüğü takmaya üşeniyorsun.'
+    : `iOS sistem yazısını ${raw} olarak ölçtüm. Dosyanın puntosu bile bir ipucu.`;
+  return ok(id, label, raw, line, how, 'yuksek', size === 17 ? 0.7 : 0.15);
 }
 
 type AndroidHints = {
@@ -99,20 +100,31 @@ async function androidVersion(userAgent: string): Promise<string | undefined> {
 async function getMobileVersion(): Promise<SignalResult> {
   const id = 'mobil-surum';
   const label = 'Mobil sistem sürümü';
-  const how = 'iOS sürümünü User-Agent metninden, Android sürümünü User-Agent ya da cihazda okunan User-Agent Client Hints bilgisinden aldım. Sistem gerçek sürümü saklayabilir.';
   const userAgent = ua();
   const apple = isIOSLike();
   const os = apple ? (/iPad|Macintosh/.test(userAgent) ? 'iPadOS' : 'iOS') : 'Android';
-  const version = apple
-    ? userAgent.match(/\b(?:CPU(?: iPhone)? OS|iPhone OS) (\d+(?:_\d+)*)/i)?.[1]?.replaceAll('_', '.')
-    : await androidVersion(userAgent);
+  const userAgentIOS = userAgent.match(/\b(?:CPU(?: iPhone)? OS|iPhone OS) (\d+(?:_\d+)*)/i)?.[1]?.replaceAll('_', '.');
+  const safari = apple ? userAgent.match(/\bVersion\/(\d+(?:\.\d+)*)\b.*\bSafari\//)?.[1] : undefined;
+  // Safari 26+ dondurulmuş OS alanı gönderir. Version belirteci sürüm ailesini verir.
+  const safariFamily = safari && Number(safari.split('.')[0]) >= 26 && Number(userAgentIOS?.split('.')[0] ?? 0) < 26;
+  const how = safariFamily
+    ? 'Safari işletim sistemi alanını dondurduğu için User-Agent metnindeki Safari sürümünü kullandım. Güncellik kıyası ana sürüm ailesine dayanıyor.'
+    : 'iOS sürümünü User-Agent metninden, Android sürümünü User-Agent ya da cihazda okunan User-Agent Client Hints bilgisinden aldım. Güncellik kıyası ana sürüm ailesine dayanıyor.';
+  const version = apple ? (safariFamily ? safari : userAgentIOS) : await androidVersion(userAgent);
   if (!version) return unsupported(id, label, `${os} sürüm numarasını saklamış. Bu haneye dosyada boşluk bıraktım.`, how, os);
   const raw = `${os} ${version}`;
-  return ok(id, label, raw, `Tarayıcı ${raw} bildiriyor. Sürüm numarası da dosyaya girdi.`, how, 'yuksek', 0.2);
+  const major = Number(version.split('.')[0]);
+  // Aralık 2026 güncel ana sürümleri: iOS/iPadOS 27, Android 17.
+  const current = major >= (apple ? 27 : 17);
+  const line = current
+    ? `${raw}. Güncellemeleri ertelemeyenlerdensin. Nadir bir tür.`
+    : `${raw}'desin. 'Daha sonra hatırlat'a epey basmışsın.`;
+  return ok(id, label, raw, line, how, safariFamily ? 'tahmin' : 'yuksek', 0.2);
 }
 
 export async function collectMobileSignals(): Promise<SignalResult[]> {
   if (!isMobile()) return [];
+  startReadingMeasurement();
   const results = [getSafeArea(), guard('uygulama-ici', 'Uygulama içi tarayıcı', getInAppBrowser)];
   if (isIOSLike()) results.push(guard('sistem-yazi', 'Sistem yazı boyutu', getSystemTextSize));
   if (isIOSLike() || /Android/i.test(ua())) results.push(await getMobileVersion());
@@ -127,25 +139,77 @@ export function getGrip(left: number, right: number, center: number): SignalResu
   const dominant = count / total >= 0.7;
   const raw = `${total} dokunuş · sol ${left} · sağ ${right} · orta ${center}`;
   const line = dominant
-    ? `${total} dokunuşun ${count} tanesi ${side}da. Büyük ihtimalle telefonu ${side} elinle tutuyorsun.`
+    ? `${rightHand ? 'Sağ' : 'Sol'} başparmağınla geziyorsun. Telefon ${side} elinde; ${rightHand ? 'sol' : 'sağ'} elin ne yapıyor?`
     : `İlk ${total} dokunuşun dağıldı: sol ${left}, sağ ${right}, orta ${center}. Hangi el dosyayı tutuyor, şimdilik belirsiz.`;
   return ok('tutus', 'Telefonu tutuş', raw, line,
     'Tek parmakla kısa dokunuşların ekranın hangi tarafına düştüğünü saydım. Uzanma yönü elini kesin olarak göstermez; ortadaki dokunuşları ayrı saydım.',
     'tahmin', dominant ? (rightHand ? 0.65 : 0.2) : 1);
 }
 
+let finishReadingMeasurement: (() => { duration: number; cards: number }) | undefined;
+
+function startReadingMeasurement(): void {
+  if (finishReadingMeasurement) return;
+  // Canlı kaydırma sinyaliyle aynı dokunma ve 180 ms hareket aralığı kullanılır.
+  const idleMs = 180;
+  let lastTouchAt = -Infinity;
+  let lastScrollAt = -Infinity;
+  let lastY = 0;
+  let duration = 0;
+  const passed = new Set<Element>();
+
+  function touch(event: TouchEvent): void {
+    if (!event.isTrusted || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1.05) return;
+    const now = performance.now();
+    if (now - lastScrollAt >= idleMs) {
+      lastScrollAt = now;
+      lastY = Math.max(0, window.scrollY);
+    }
+    lastTouchAt = now;
+  }
+
+  function scroll(): void {
+    const now = performance.now();
+    const elapsed = now - lastScrollAt;
+    if (elapsed >= idleMs && now - lastTouchAt > idleMs) return;
+    const y = Math.max(0, window.scrollY);
+    if (elapsed < idleMs) {
+      duration += elapsed;
+      const moved = y - lastY;
+      if (moved > 0) {
+        document.querySelectorAll('.cards > .card').forEach((card) => {
+          const bottom = card.getBoundingClientRect().bottom;
+          if (bottom <= 0 && bottom + moved > 0) passed.add(card);
+        });
+      }
+    }
+    lastScrollAt = now;
+    lastY = y;
+  }
+
+  finishReadingMeasurement = () => {
+    window.removeEventListener('touchmove', touch);
+    window.removeEventListener('scroll', scroll);
+    finishReadingMeasurement = undefined;
+    return { duration, cards: passed.size };
+  };
+  window.addEventListener('touchmove', touch, { passive: true });
+  window.addEventListener('scroll', scroll, { passive: true });
+}
+
 export function getReadingPace(pixelsPerSecond: number, viewportHeight: number): SignalResult {
+  const measured = finishReadingMeasurement?.();
   const speed = Math.round(pixelsPerSecond);
   const screensPerSecond = speed / viewportHeight;
   const fast = screensPerSecond >= 1.5;
   const slow = screensPerSecond < 0.55;
   const raw = `${speed} px/sn`;
-  const line = fast
-    ? `Saniyede ${speed} piksel. Büyük ihtimalle dosyayı hızlıca tarıyorsun.`
+  const line = fast && measured
+    ? `Okumuyorsun, tarıyorsun. ${(measured.duration / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saniyede ${measured.cards} kart geçtin.`
     : slow
-      ? `Saniyede ${speed} piksel. Büyük ihtimalle satır satır ilerliyorsun.`
+      ? 'Her satırı okuyorsun. Sözleşmeleri de böyle okusan keşke.'
       : `Saniyede ${speed} piksel. Büyük ihtimalle göz gezdirirken bazı satırlarda duruyorsun.`;
   return ok('okuma', 'Kaydırma temposu', raw, line,
-    'Dokunarak kaydırdığın kısa aralıklardaki ortalama sayfa hızını ekran yüksekliğine oranladım. Bu, kaydırma tarzına dair bir tahmin; metni okuyup okumadığını ölçmez.',
+    'Dokunarak kaydırdığın süreyi, sayfa hızını ve ekranın üstünden geçen kartları ölçtüm. Okuma tarzı, bu ölçümlere dayanan bir tahmin.',
     'tahmin', fast ? 0.35 : slow ? 0.25 : 0.4);
 }
