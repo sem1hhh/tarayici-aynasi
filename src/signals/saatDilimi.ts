@@ -1,22 +1,45 @@
 import type { SignalResult } from '../types';
-import { hhmm, ok, unsupported } from './util';
+import { nowParts, ok, unsupported } from './util';
 
 const ID = 'saat-dilimi';
-const LABEL = 'Saat dilimi';
-const HOW = 'Saat dilimini `Intl.DateTimeFormat().resolvedOptions().timeZone`, saati de cihazının saatinden (`new Date()`) okudum. Konumuna bakmadım; işletim sisteminin ayarı yetti.';
+const LABEL = 'Saat ve gün';
+const HOW = 'Saat dilimini `Intl.DateTimeFormat().resolvedOptions().timeZone`, saati ve haftanın gününü cihazının saatinden (`new Date()`), dilini `navigator.language`dan okudum. Konumuna bakmadım; işletim sisteminin ayarı yetti.';
 
 // Tarayıcı farkları:
-// - Firefox'ta resistFingerprinting açıksa saat dilimi "UTC" olarak raporlanır.
+// - Firefox'ta resistFingerprinting açıksa saat dilimi "UTC" olarak raporlanır (saat de UTC'ye kayar).
 // - Saat dilimi konum DEĞİLDİR: Europe/Istanbul tüm Türkiye'yi kapsar, şehir iddia etmiyoruz.
+//   Yurt dışı saat dilimlerinde adı geçen şehir sadece dilimin adıdır; "oradasın" demiyoruz, "büyük ihtimalle" diyoruz.
 
-function hourJoke(h: number, t: string): string {
-  if (h < 5) return `Saat ${t}. Bu saatte burada ne arıyorsun? Yarın sabah erken bir işin yok herhalde.`;
-  if (h < 9) return `Saat ${t}. Erkencisin; ya çok disiplinlisin ya da hiç uyumadın.`;
-  if (h < 12) return `Saat ${t}. Mesai ya da ders saati. Merak etme, kimseye söylemeyiz.`;
-  if (h < 14) return `Saat ${t}. Öğle arası mı, yoksa öğle arası bahanesi mi?`;
-  if (h < 18) return `Saat ${t}. Öğleden sonra rehaveti; bir çay iyi gider.`;
-  if (h < 22) return `Saat ${t}. Akşam akşam kendini tarayıcına ifşa ettiriyorsun.`;
-  return `Saat ${t}. Yatmadan önce "bir sayfa daha" dedin, değil mi?`;
+const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+/** Gün + saat → iğneleyici çıkarım. dow: 0 = pazar. */
+function dayJoke(h: number, dow: number): string {
+  const g = GUN[dow];
+  const weekend = dow === 0 || dow === 6;
+  if (h < 5) {
+    // 01:00 pazar = cumartesi gecesi: gece yarısından sonrası bir önceki günün gecesi sayılır.
+    const prev = (dow + 6) % 7;
+    if (prev === 5 || prev === 6) return `${GUN[prev]} gecesi, saat çoktan yarımı geçmiş ve sen bu sayfadasın. Parti başka yerdeydi, sanırım.`;
+    return 'Gece yarısını çoktan geçmiş, hâlâ ekrandasın. Sabah alarm çaldığında bu sayfayı suçlama.';
+  }
+  if (dow === 1 && h < 12) return 'Pazartesi sabahı ve işe ya da derse başlamak yerine burada oyalanıyorsun. Haftaya güçlü bir başlangıç.';
+  if (dow === 5 && h >= 17) return 'Cuma akşamı ekran başındasın. Planlar iptal oldu, değil mi?';
+  if (weekend) {
+    if (h < 11) return `${g} sabahı erkenden ayaktasın. Ya çok disiplinlisin ya da kahvaltı henüz hazır değil.`;
+    if (h < 16) return `${g} öğlen ekran başındasın. Ya bir yarışmadasın ya da çok sıkılıyorsun.`;
+    if (dow === 0) return 'Pazar akşamı. Yarının pazartesi olduğunu unutmak için buradasın, büyük ihtimalle.';
+    if (h >= 22) return 'Cumartesi gecesi evdesin ve bu sayfayı okuyorsun. Sakin bir hafta sonu, büyük ihtimalle.';
+    return 'Cumartesi akşamı ekran başındasın. Dışarısı mı kalabalık, yoksa sen mi evcimensin?';
+  }
+  if (h < 9) return `${g} sabahı, mesai başlamadan ekrandasın. Kahve mi önce, bu sayfa mı?`;
+  if (h >= 12 && h < 13) return 'Hafta içi öğle arası. Yemeği masada yiyip sekmeleri geziyorsun, büyük ihtimalle.';
+  if (h < 18) return `${g}, mesai ya da ders saati. Bu sekmeyi kimse görmesin; biz de kimseye söylemeyiz.`;
+  if (h < 22) return 'Mesai bitti ama sen hâlâ ekrandasın. Ekran değişti, sen değişmedin.';
+  return 'Yatma saati yaklaşıyor ve sen "bir sayfa daha" diyorsun. Yarın da aynısını diyeceksin.';
+}
+
+function cityOf(tz: string): string {
+  return (tz.split('/').pop() || tz).replace(/_/g, ' ');
 }
 
 export function getSaatDilimi(): SignalResult {
@@ -26,21 +49,31 @@ export function getSaatDilimi(): SignalResult {
   } catch {
     tz = '';
   }
-  const now = new Date();
-  const t = hhmm(now);
+  const { h, dow, t } = nowParts();
+  const g = GUN[dow];
+  const joke = dayJoke(h, dow);
   if (!tz) {
-    return unsupported(ID, LABEL, `Saat dilimini söylemedin ama saatin ${t}. Yarım bilgi de bilgidir.`, HOW, t);
+    return unsupported(ID, LABEL, `Saat dilimini söylemedin ama ${g.toLowerCase()} günü olduğunu biliyorum. ${joke}`, HOW, `${g} ${t}`);
   }
 
-  const raw = `${tz} · ${t}`;
-  const joke = hourJoke(now.getHours(), t);
+  const raw = `${tz} · ${g} ${t}`;
+  let lang = '';
+  try {
+    lang = (navigator.language || '').toLowerCase();
+  } catch {
+    lang = '';
+  }
+  const trLang = lang.startsWith('tr');
 
   if (tz === 'Europe/Istanbul' || tz === 'Asia/Istanbul') {
-    return ok(ID, LABEL, raw, `Türkiye saatindesin. ${joke}`, HOW, 'kesin', 0.012);
+    return ok(ID, LABEL, raw, joke, HOW, 'yuksek', 0.012);
   }
   if (/^(UTC|Etc\/|GMT)/.test(tz)) {
-    return ok(ID, LABEL, raw, `Saat dilimin ${tz}. Büyük ihtimalle tarayıcın saat dilimini bilerek gizliyor ya da bir sunucudasın.`, HOW, 'tahmin', 0.01);
+    return ok(ID, LABEL, raw, 'Saat dilimin UTC. Büyük ihtimalle tarayıcın saatini bilerek gizliyor ya da bir sunucudan bakıyorsun. Gün ve saat hakkındaki esprilerimi de boşa çıkardın.', HOW, 'tahmin', 0.01);
   }
-  const city = (tz.split('/').pop() || tz).replace(/_/g, ' ');
-  return ok(ID, LABEL, raw, `Saat dilimin ${city}. ${joke}`, HOW, 'kesin', 0.03);
+  const city = cityOf(tz);
+  if (trLang) {
+    return ok(ID, LABEL, raw, `Türkçe konuşuyorsun ama saat dilimin ${city}. Büyük ihtimalle gurbettesin; ya da bilgisayarın hâlâ son tatilin saatinde. ${joke}`, HOW, 'tahmin', 0.002);
+  }
+  return ok(ID, LABEL, raw, `Saat dilimin ${city}. Bu Türkçe sayfaya oradan nasıl düştün, merak ettim. ${joke}`, HOW, 'tahmin', 0.01);
 }

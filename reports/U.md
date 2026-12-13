@@ -1,0 +1,9 @@
+# U — "Gizli dosya" görsel kimliği + sansür şeritleri
+
+- Görsel kimlik: koyu zemin, IBM Plex Serif (metin/başlık) + IBM Plex Mono (ham değer, etiketler), tek vurgu `--accent: #e8553a` (damga kırmızısı). Keskin köşeler, ince çizgiler, "GİZLİ" damgası, DOSYA NO + açılış saati (yalnızca ekranda), KONU/KAYNAK satırları, `№ 01` kayıt numaraları, `§ 01` bölüm sayaçları. Fontlar `@fontsource/ibm-plex-serif`, `@fontsource/ibm-plex-mono` (latin + latin-ext); space-grotesk ve jetbrains-mono kaldırıldı.
+- Sansür sözleşmesi (global, `src/style.css`): `class="redact"` → siyah şerit kapalı; `is-revealed` eklenince soldan sağa sıyrılarak kalkar, çıkarılınca geri iner. Çok satırda her satıra ayrı şerit (`1lh`, yoksa düz blok). Span vb. otomatik inline-block olur. Reduced-motion → animasyonsuz. Metin DOM'da kalır.
+- Kartlar (`src/ui/cards.ts`): `line` ve `raw` sansürlü gelir, `CardHandle.detect()` ile kalkar. Kapatınca şerit geri iner ve altında `offLine` görünür. Toggle tespitten önce devre dışı. `network: true` → "AĞ İSTEĞİ: 1" damgası. Kartlar artık baştan (sansürlü) görünür; zamanlama, 600 ms atlama ve `onReveal` id başına bir kez aynen korunuyor. Geç gelen kart (konum) dizideki sırasına eklenir, bölüm görünürse hemen tespit edilir.
+- `UI.typingContainer`: bulgulardan sonra, "Kendini koru"dan önce `<section class="section typing" id="yazma">`. Boşken `:empty` ile gizli. Bölüm numaraları `.kicker` sayacıyla kendiliğinden kayar.
+- Kapanış metni güncellendi. `mock.ts`'e `offLine` alanları ve `konum` (network:true) eklendi. index.html theme-color.
+- Doğrulama: `tsc` UI dosyalarında temiz, `vite build` geçti. CDP ile 375×812 ve 1280×800 ekran görüntüleri alındı: sansürlü, açılmış, kapatılmış ve reduced-motion durumları. Yatay taşma yok.
+- Bilinen: tek satırlık ham değer şeridinin altında 2 px'lik açık "dikiş" çizgisi görünüyor (zararsız). Gerçek iOS Safari'de `1lh` 16.4+ ister; daha eskisinde düz siyah blok çıkar.

@@ -11,6 +11,7 @@ export const mockSignals: SignalResult[] = [
     how: 'navigator.languages, tarayıcının sitelere sunduğu dil tercih listesini verir.',
     confidence: 'kesin',
     share: 0.6,
+    offLine: "Dilini bilmiyorum artık. Belki de Klingonca konuşuyorsun.",
   },
   {
     id: 'saat-dilimi',
@@ -21,6 +22,7 @@ export const mockSignals: SignalResult[] = [
     how: 'Intl.DateTimeFormat().resolvedOptions().timeZone cihazının saat dilimini söyler.',
     confidence: 'kesin',
     share: 0.5,
+    offLine: "Saatini bilmiyorum. Gece kuşu musun, sabahçı mı? Sır olarak kalsın.",
   },
   {
     id: 'isletim-sistemi',
@@ -31,6 +33,7 @@ export const mockSignals: SignalResult[] = [
     how: 'Tarayıcının kimlik satırı (User-Agent) işletim sistemini ele veriyor.',
     confidence: 'yuksek',
     share: 0.2,
+    offLine: "Hangi sistemi kullandığını bilmiyorum. Belki hâlâ Windows XP'desin, yargılamam.",
   },
   {
     id: 'ekran',
@@ -41,6 +44,7 @@ export const mockSignals: SignalResult[] = [
     how: 'screen.width, screen.height ve devicePixelRatio herkese açık.',
     confidence: 'kesin',
     share: 0.15,
+    offLine: "Ekranının boyutu artık sende. Belki bir buzdolabı ekranından bakıyorsun.",
   },
   {
     id: 'pencere',
@@ -51,6 +55,7 @@ export const mockSignals: SignalResult[] = [
     how: 'innerWidth ile screen.availWidth farkına baktım.',
     confidence: 'tahmin',
     share: 0.4,
+    offLine: "Pencerenin boyutunu artık bilmiyorum; yan tarafta ne açık, sende kalsın.",
   },
   {
     id: 'karanlik-mod',
@@ -61,6 +66,7 @@ export const mockSignals: SignalResult[] = [
     how: 'CSS medya sorgusu prefers-color-scheme sistem temanı söyler.',
     confidence: 'kesin',
     share: 0.45,
+    offLine: "Karanlıkta mısın aydınlıkta mı, artık bilmiyorum.",
   },
   {
     id: 'cekirdek',
@@ -71,6 +77,7 @@ export const mockSignals: SignalResult[] = [
     how: 'navigator.hardwareConcurrency mantıksal çekirdek sayısını verir.',
     confidence: 'kesin',
     share: 0.1,
+    offLine: "Kaç çekirdeğin olduğunu bilmiyorum. Bir de olabilir, yüz de.",
   },
   {
     id: 'gpu',
@@ -81,6 +88,7 @@ export const mockSignals: SignalResult[] = [
     how: 'WebGL’in WEBGL_debug_renderer_info uzantısı ekran kartının adını verebilir.',
     confidence: 'yuksek',
     share: 0.05,
+    offLine: "Ekran kartın artık kayıt dışı.",
   },
   {
     id: 'pil',
@@ -91,6 +99,7 @@ export const mockSignals: SignalResult[] = [
     how: 'navigator.getBattery() Safari ve Firefox’ta yok; yalnızca Chromium tabanlı tarayıcılarda var.',
     confidence: 'kesin',
     share: 1,
+    offLine: "Pil zaten gelmemişti; kapatacak bir şey yok.",
   },
   {
     id: 'gecmis',
@@ -101,5 +110,18 @@ export const mockSignals: SignalResult[] = [
     how: 'history.length bu sekmedeki geçmiş kaydı sayısını verir (içeriğini değil).',
     confidence: 'yuksek',
     share: 0.3,
+    offLine: "Kaç sayfa gezdiğini artık saymıyorum.",
+  },
+  {
+    id: 'konum',
+    label: 'Konum (IP)',
+    supported: true,
+    raw: 'İstanbul, TR · AS9121',
+    line: 'Büyük ihtimalle İstanbul civarındasın. Bunu IP adresin söyledi, sen değil.',
+    how: 'IP adresinden kaba konum veren bir servise tek bir istek attık. Diğer hiçbir sinyal için istek yok.',
+    confidence: 'tahmin',
+    share: 0.2,
+    offLine: 'Hangi şehirde olduğunu unuttum. IP adresin hâlâ biliyor ama.',
+    network: true,
   },
 ];

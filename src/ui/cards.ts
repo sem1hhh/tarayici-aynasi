@@ -6,11 +6,11 @@ const CONFIDENCE_LABEL: Record<Confidence, string> = {
   tahmin: 'tahmin',
 };
 
-export const LOST_LINE = 'Artık bunu bilemem.';
-
 export interface CardHandle {
   el: HTMLLIElement;
   update(signal: SignalResult): void;
+  /** Tespit anı: sansür şeritleri kalkar. İdempotent. */
+  detect(): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -25,8 +25,12 @@ function make<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
- * Tek bir sinyal kartı. Sinyal verisi her zaman textContent ile yazılır (HTML enjekte edilmez).
- * Toggle kapanınca cümle bulanıklaşarak silinir ve yerine LOST_LINE gelir: bilginin kaybolması.
+ * Tek bir sinyal kartı (dosya kaydı). Sinyal verisi her zaman textContent ile yazılır.
+ * Cümle ve ham değer `.redact` sansür şeridinin altında gelir:
+ *   tespit edilmeden önce  → şerit kapalı
+ *   tespit edildi (detect) → şerit kalkar (`is-revealed`)
+ *   kullanıcı kapattı      → şerit geri iner, altında o sinyale özel `offLine` görünür
+ * Metin her durumda DOM'da kalır; şerit yalnızca görsel bir efekt.
  */
 export function createCard(
   signal: SignalResult,
@@ -34,7 +38,9 @@ export function createCard(
 ): CardHandle {
   const li = make('li', 'card');
 
-  const head = make('div', 'card-head card-row');
+  const head = make('div', 'card-head');
+  const no = make('span', 'card-no');
+  no.setAttribute('aria-hidden', 'true');
   const label = make('h3', 'card-label');
   const badge = make('span', 'badge');
 
@@ -48,35 +54,49 @@ export function createCard(
   track.append(make('span', 'switch-thumb'));
   toggle.append(stateText, track);
 
-  head.append(label, badge, toggle);
+  head.append(no, label, badge, toggle);
 
-  const line = make('p', 'card-line card-row');
-  const lineText = make('span', 'line-text');
-  const lineLost = make('span', 'line-lost', LOST_LINE);
-  line.append(lineText, lineLost);
+  const line = make('p', 'card-line');
+  const lineText = make('span', 'redact line-text');
+  line.append(lineText);
 
-  const raw = make('code', 'card-raw card-row');
+  const lineOff = make('p', 'line-off');
 
-  const how = make('details', 'card-how card-row');
+  const rawRow = make('div', 'card-raw');
+  const rawKey = make('span', 'raw-key', 'HAM');
+  rawKey.setAttribute('aria-hidden', 'true');
+  const raw = make('code', 'redact raw-value');
+  const netStamp = make('span', 'stamp stamp--net', 'AĞ İSTEĞİ: 1');
+  netStamp.title = 'Bu bilgi için sayfa bir ağ isteği attı. Diğer sinyallerin hiçbiri için istek yok.';
+  rawRow.append(rawKey, raw, netStamp);
+
+  const how = make('details', 'card-how');
   const howText = make('p', 'card-how-text');
   how.append(make('summary', undefined, 'Bunu nereden bildim?'), howText);
 
-  li.append(head, line, raw, how);
+  li.append(head, line, lineOff, rawRow, how);
 
   let on = true;
+  let detected = false;
   let current = signal;
 
   function applyState(): void {
     const off = current.supported && !on;
+    const visible = detected && !off;
     li.classList.toggle('is-off', off);
+    li.classList.toggle('is-detected', detected);
+    lineText.classList.toggle('is-revealed', visible);
+    raw.classList.toggle('is-revealed', visible);
     toggle.setAttribute('aria-checked', String(on));
     stateText.textContent = on ? 'açık' : 'kapalı';
     lineText.setAttribute('aria-hidden', String(off));
-    lineLost.setAttribute('aria-hidden', String(!off));
+    lineOff.setAttribute('aria-hidden', String(!off));
+    // Tespit edilmeden kapatılacak bir şey yok.
+    toggle.disabled = !current.supported || !detected;
   }
 
   toggle.addEventListener('click', () => {
-    if (!current.supported) return;
+    if (!current.supported || !detected) return;
     on = !on;
     applyState();
     onToggle(current.id, on);
@@ -86,11 +106,14 @@ export function createCard(
     current = next;
     li.dataset.id = next.id;
     li.classList.toggle('is-unsupported', !next.supported);
+    li.classList.toggle('is-network', !!next.network);
 
     label.textContent = next.label;
     lineText.textContent = next.line;
+    lineOff.textContent = next.offLine;
     raw.textContent = next.raw.trim() ? next.raw : '—';
     howText.textContent = next.how;
+    netStamp.hidden = !next.network;
 
     if (next.supported) {
       badge.textContent = CONFIDENCE_LABEL[next.confidence];
@@ -104,11 +127,16 @@ export function createCard(
 
     // Desteklenmeyen sinyalde kapatılacak bir bilgi yok: anahtar gösterilmez.
     toggle.hidden = !next.supported;
-    toggle.disabled = !next.supported;
     toggle.setAttribute('aria-label', `${next.label} sinyali`);
     applyState();
   }
 
+  function detect(): void {
+    if (detected) return;
+    detected = true;
+    applyState();
+  }
+
   update(signal);
-  return { el: li, update };
+  return { el: li, update, detect };
 }

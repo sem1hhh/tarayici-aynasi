@@ -1,13 +1,19 @@
 import './style.css';
 import type { SignalResult } from './types';
 import { collectSignals } from './signals';
+import { collectExtraSignals, fetchKonum } from './signals/extra';
 import { startBehavior } from './behavior';
 import { createCrowd } from './crowd';
 import { mountUI } from './ui';
+import { mountTypingTest } from './typing';
 
 // Birleştirme: sinyaller → kartlar + kalabalık; toggle → kalabalık; davranış → toast.
+// Kaynaklar farklı hızlarda gelir: yerel sinyaller, konum (tek ağ isteği), yazma testi.
 const root = document.querySelector<HTMLDivElement>('#app')!;
 
+let base: SignalResult[] = [];
+let konum: SignalResult | null = null;
+let yazma: SignalResult | null = null;
 let signals: SignalResult[] = [];
 const off = new Set<string>();
 // Kalabalık yalnızca kullanıcının gördüğü kartlarla daralır: tespit = ayırt edilme.
@@ -34,10 +40,28 @@ function updateCrowd() {
   crowd.setActive(supported.filter((s) => revealed.has(s.id) && !off.has(s.id)), supported);
 }
 
-startBehavior((msg) => ui.showToast(msg));
-
-collectSignals().then((result) => {
-  signals = result;
+// Yerel sinyaller gelmeden konum ya da yazma sonucu tek başına çizilmez.
+function refresh() {
+  if (!base.length) return;
+  signals = [...base, ...(konum ? [konum] : []), ...(yazma ? [yazma] : [])];
   ui.renderSignals(signals);
   updateCrowd();
+}
+
+startBehavior((msg) => ui.showToast(msg));
+
+Promise.all([collectSignals(), collectExtraSignals()]).then(([core, extra]) => {
+  base = [...core, ...extra];
+  refresh();
+});
+
+// Başarısız olursa null döner; kart hiç görünmez.
+fetchKonum().then((result) => {
+  konum = result;
+  refresh();
+});
+
+mountTypingTest(ui.typingContainer, (result) => {
+  yazma = result;
+  refresh();
 });

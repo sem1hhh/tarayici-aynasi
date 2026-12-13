@@ -1,9 +1,13 @@
-import '@fontsource/space-grotesk/latin-500.css';
-import '@fontsource/space-grotesk/latin-ext-500.css';
-import '@fontsource/space-grotesk/latin-700.css';
-import '@fontsource/space-grotesk/latin-ext-700.css';
-import '@fontsource/jetbrains-mono/latin-400.css';
-import '@fontsource/jetbrains-mono/latin-ext-400.css';
+import '@fontsource/ibm-plex-serif/latin-400.css';
+import '@fontsource/ibm-plex-serif/latin-ext-400.css';
+import '@fontsource/ibm-plex-serif/latin-400-italic.css';
+import '@fontsource/ibm-plex-serif/latin-ext-400-italic.css';
+import '@fontsource/ibm-plex-serif/latin-600.css';
+import '@fontsource/ibm-plex-serif/latin-ext-600.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+import '@fontsource/ibm-plex-mono/latin-600.css';
+import '@fontsource/ibm-plex-mono/latin-ext-600.css';
 import '../style.css';
 
 import type { SignalResult } from '../types';
@@ -21,6 +25,8 @@ export interface UI {
   showToast(msg: string): void;
   setCrowdCount(remaining: number, total: number): void;
   crowdCanvas: HTMLCanvasElement; // kalabalık modülü bu canvas'a çizecek
+  /** Bulgulardan sonra, "Kendini koru"dan önce boş bölüm: yazma testi buraya monte edilir. */
+  typingContainer: HTMLElement;
 }
 
 /** Kartlar arası süre (ms). Kart belirmesi = tespit; hızlı ama okunabilir. */
@@ -37,23 +43,34 @@ const REVEAL_PAD_PX = 72;
 const SKELETON = `
 <main class="page">
   <section class="intro" aria-labelledby="intro-title">
+    <div class="file-head">
+      <span class="stamp stamp--secret">Gizli</span>
+      <dl class="file-meta">
+        <div><dt>Dosya no</dt><dd data-file-no>—</dd></div>
+        <div><dt>Açılış</dt><dd><time data-opened>—</time></dd></div>
+      </dl>
+    </div>
     <h1 class="intro-title" id="intro-title">
       <span>Bir şey yazmadın.</span>
       <span>Hiçbir şeye tıklamadın.</span>
       <span class="intro-accent">Ama seni tanımaya başladık.</span>
     </h1>
     <a class="intro-arrow" href="#bulgular" aria-label="Bulgulara in">
-      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
-        <path d="M12 4v15m0 0-6.5-6.5M12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M12 4v15m0 0-6.5-6.5M12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
       </svg>
     </a>
   </section>
 
   <section class="section findings" id="bulgular" aria-labelledby="bulgular-title">
-    <p class="kicker">01 · Bulgular</p>
+    <p class="kicker">Bulgular</p>
     <h2 id="bulgular-title">Tarayıcın seni anlatıyor</h2>
+    <dl class="subject">
+      <div><dt>Konu</dt><dd>Bu tarayıcının sahibi (adı henüz bilinmiyor)</dd></div>
+      <div><dt>Kaynak</dt><dd>Tarayıcının kendisi. İzin istenmedi.</dd></div>
+    </dl>
     <p class="lead">
-      Bunların hiçbirini sormadık; tarayıcın kendiliğinden verdi. Her kartın anahtarını kapatabilirsin.
+      Bunların hiçbirini sormadık; tarayıcın kendiliğinden verdi. Her kaydın anahtarını kapatabilirsin.
       <span class="only-mobile">Alttaki şeritte</span><span class="only-desktop">Sağdaki panelde</span>
       her nokta bir kişi: açık her sinyal seni kalabalıktan biraz daha ayırır.
     </p>
@@ -61,8 +78,10 @@ const SKELETON = `
     <ol class="cards"></ol>
   </section>
 
+  <section class="section typing" id="yazma"></section>
+
   <section class="section protect" aria-labelledby="koru-title">
-    <p class="kicker">02 · Kendini koru</p>
+    <p class="kicker">Kendini koru</p>
     <h2 id="koru-title">Buradaki anahtarlar gerçek hayatta yok</h2>
     <p class="lead">Siteler bu sinyalleri izin istemeden okur. Tamamen kaçamazsın ama işlerini zorlaştırabilirsin:</p>
     <ol class="tips">
@@ -91,8 +110,9 @@ const SKELETON = `
   </section>
 
   <footer class="section outro">
+    <p class="kicker kicker--plain">Dosya kapanışı</p>
     <p class="outro-text">
-      Bu sayfa okuduğu sinyallerin hiçbirini sunucuya göndermedi.
+      Bu sayfa sinyallerinin hiçbirini sunucuya göndermedi; sadece konum için bir istek attı.
       <span class="outro-dare">İnanmıyorsan <code>DevTools &gt; Network</code>'e bak.</span>
     </p>
     <a class="outro-top" href="#intro-title">Başa dön ↑</a>
@@ -101,6 +121,7 @@ const SKELETON = `
 
 <aside class="crowd" aria-labelledby="crowd-title">
   <div class="crowd-head">
+    <p class="crowd-tag">Ek A · Kalabalık</p>
     <h2 class="crowd-title" id="crowd-title">Senin gibi kaç kişi var?</h2>
     <p class="crowd-desc">Her nokta bir kişi. Açık her sinyal, sana benzemeyenleri söndürür.</p>
   </div>
@@ -116,6 +137,16 @@ const SKELETON = `
 
 <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 `;
+
+/** Dosya numarası: tarih + rastgele ek. Hiçbir yere gönderilmez, yalnızca dekor. */
+function fileNumber(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0');
+  const tail = Math.floor(Math.random() * 0xffff)
+    .toString(16)
+    .toUpperCase()
+    .padStart(4, '0');
+  return `TA-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${tail}`;
+}
 
 function q<T extends Element>(root: ParentNode, selector: string): T {
   const found = root.querySelector<T>(selector);
@@ -136,13 +167,27 @@ export function mountUI(
   const crowdCount = q<HTMLElement>(root, '.crowd-count');
   const crowdLive = q<HTMLElement>(root, '[data-crowd-live]');
   const toastEl = q<HTMLElement>(root, '.toast');
+  const typingContainer = q<HTMLElement>(root, '.typing');
+
+  // Dosya başlığı: numara ve açılış zamanı (yerel saat, yalnızca ekranda).
+  const opened = new Date();
+  q<HTMLElement>(root, '[data-file-no]').textContent = fileNumber(opened);
+  const openedEl = q<HTMLTimeElement>(root, '[data-opened]');
+  openedEl.dateTime = opened.toISOString();
+  openedEl.textContent = new Intl.DateTimeFormat('tr-TR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(opened);
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cards = new Map<string, CardHandle>();
   let latest: SignalResult[] = [];
 
-  // ---- Satır satır belirme (kart belirmesi = tespit) ----
-  const queue: HTMLLIElement[] = [];
+  // ---- Satır satır tespit (tespit = sansürün kalkması) ----
+  const queue: CardHandle[] = [];
   const revealedIds = new Set<string>();
   let inView = false;
   let running = false;
@@ -174,10 +219,10 @@ export function mountUI(
     updateStatus();
   }
 
-  /** Kartı görünür yap ve orkestratöre bildir (aynı id için bir kez: tespit = ayırt edilme). */
-  function show(card: HTMLLIElement): void {
-    card.hidden = false;
-    const id = card.dataset.id;
+  /** Kartın sansürünü kaldır ve orkestratöre bildir (aynı id için bir kez: tespit = ayırt edilme). */
+  function show(card: CardHandle): void {
+    card.detect();
+    const id = card.el.dataset.id;
     if (id && !revealedIds.has(id)) {
       revealedIds.add(id);
       handlers.onReveal(id);
@@ -191,14 +236,15 @@ export function mountUI(
       return;
     }
     show(card);
-    card.classList.add('card--enter');
+    const el = card.el;
+    el.classList.add('card--enter');
     // Animasyon bitince sınıfı kaldır: son durum animasyonun fill'ine bağlı kalmasın.
     const done = (e: AnimationEvent): void => {
-      if (e.target !== card) return;
-      card.classList.remove('card--enter');
-      card.removeEventListener('animationend', done);
+      if (e.target !== el) return;
+      el.classList.remove('card--enter');
+      el.removeEventListener('animationend', done);
     };
-    card.addEventListener('animationend', done);
+    el.addEventListener('animationend', done);
     updateStatus();
     timer = window.setTimeout(revealNext, REVEAL_STEP_MS);
   }
@@ -300,6 +346,7 @@ export function mountUI(
 
   return {
     crowdCanvas,
+    typingContainer,
     showToast: createToast(toastEl),
     setCrowdCount,
     renderSignals(signals: SignalResult[]): void {
@@ -313,17 +360,17 @@ export function mountUI(
           list.append(existing.el); // sırayı diziye göre koru
           continue;
         }
+        // Kart sansürlü olarak hemen yerini alır; tespit sırası gelince şerit kalkar.
         const card = createCard(s, handlers.onToggle);
         cards.set(s.id, card);
-        card.el.hidden = true;
-        queue.push(card.el);
+        queue.push(card);
         list.append(card.el);
       }
       for (const [id, card] of cards) {
         if (!seen.has(id)) {
           card.el.remove();
           cards.delete(id);
-          const i = queue.indexOf(card.el);
+          const i = queue.indexOf(card);
           if (i >= 0) queue.splice(i, 1);
         }
       }

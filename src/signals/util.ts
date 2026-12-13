@@ -53,9 +53,32 @@ export function hhmm(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/**
+ * Sinyal kapatılınca gösterilen, her sinyale özel cümle. `ok`/`unsupported`/`guard` id'ye göre buradan doldurur;
+ * böylece hiçbir dalda boş kalmaz. Listede olmayan id'ler (başka modüller) son parametreyle kendi cümlesini verebilir.
+ */
+export const OFF_LINES: Record<string, string> = {
+  dil: 'Artık hangi dilde rüya gördüğünü bilmiyorum.',
+  'saat-dilimi': 'Uyuyor musun, çalışıyor musun? Artık emin değilim.',
+  'isletim-sistemi': 'Mac mi Windows mu? Artık yorum kavgası bile çıkaramam.',
+  ekran: 'Hangi cihazı aldığını artık bilmiyorum. Ucuz muydu pahalı mı, aramızda kalsın.',
+  pencere: 'Pencereni ne kadar açtığını göremiyorum. Perdeyi çektin.',
+  'karanlik-mod': 'Gece kuşu musun, gündüz insanı mı? Ekranının rengi artık sır.',
+  dokunmatik: 'Parmakla mı fareyle mi geziyorsun, artık sadece hayal ediyorum.',
+  islemci: 'Makinen ne kadar güçlü, bilmiyorum. Hesap makinesi de olabilir, süper bilgisayar da.',
+  gpu: 'Ekran kartını artık göremiyorum. Oyuncu musun, Excel ustası mı, kimse bilmeyecek.',
+  pil: 'Pilin bitiyor mu, şarjda mısın? Telefon kapanırsa beni suçlama.',
+};
+
+const OFF_FALLBACK = 'Bu bilgiyi elimden aldın; kalabalığın arasına bir adım daha geri döndün.';
+
+export function offLineFor(id: string, override?: string): string {
+  return override || OFF_LINES[id] || OFF_FALLBACK;
+}
+
 /** Desteklenmeyen / okunamayan sinyal: bilinmeyen bilgi kalabalığı daraltmaz (share: 1). */
-export function unsupported(id: string, label: string, line: string, how: string, raw = 'yok'): SignalResult {
-  return { id, label, supported: false, raw, line, how, confidence: 'tahmin', share: 1 };
+export function unsupported(id: string, label: string, line: string, how: string, raw = 'yok', offLine?: string): SignalResult {
+  return { id, label, supported: false, raw, line, how, confidence: 'tahmin', share: 1, offLine: offLineFor(id, offLine) };
 }
 
 export function ok(
@@ -66,15 +89,26 @@ export function ok(
   how: string,
   confidence: Confidence,
   share: number,
+  offLine?: string,
 ): SignalResult {
-  return { id, label, supported: true, raw, line, how, confidence, share: clampShare(share) };
+  return { id, label, supported: true, raw, line, how, confidence, share: clampShare(share), offLine: offLineFor(id, offLine) };
+}
+
+/** Yerel saat + haftanın günü (0 = pazar). Birden fazla sinyal saati birleştirdiği için tek yerde. */
+export function nowParts(): { h: number; dow: number; t: string } {
+  const d = new Date();
+  return { h: d.getHours(), dow: d.getDay(), t: hhmm(d) };
+}
+
+export function isNight(h: number): boolean {
+  return h >= 22 || h < 6;
 }
 
 /** Bir sinyali try/catch içinde çalıştırır; hata olursa esprili bir unsupported döner. */
-export function guard(id: string, label: string, fn: () => SignalResult): SignalResult {
+export function guard(id: string, label: string, fn: () => SignalResult, offLine?: string): SignalResult {
   try {
     return fn();
   } catch {
-    return unsupported(id, label, 'Bunu okumaya çalışırken tarayıcın elimden aldı. Şimdilik sen kazandın.', 'Okuma sırasında tarayıcı hata verdi; bu yüzden bu sinyal hakkında bir şey söylemiyorum.');
+    return unsupported(id, label, 'Bunu okumaya çalışırken tarayıcın elimden aldı. Şimdilik sen kazandın.', 'Okuma sırasında tarayıcı hata verdi; bu yüzden bu sinyal hakkında bir şey söylemiyorum.', 'yok', offLine);
   }
 }

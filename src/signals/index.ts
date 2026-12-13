@@ -15,27 +15,32 @@ import { getPil } from './pil';
 export { getDil, getSaatDilimi, getIsletimSistemi, getEkran, getPencere, getKaranlikMod, getDokunmatik, getIslemci, getGpu, getPil };
 
 const SYNC: Array<[string, string, () => SignalResult]> = [
-  ['dil', 'Dil', getDil],
-  ['saat-dilimi', 'Saat dilimi', getSaatDilimi],
+  ['saat-dilimi', 'Saat ve gün', getSaatDilimi],
   ['isletim-sistemi', 'İşletim sistemi', getIsletimSistemi],
-  ['ekran', 'Ekran', getEkran],
+  ['ekran', 'Cihaz', getEkran],
   ['pencere', 'Pencere', getPencere],
   ['karanlik-mod', 'Karanlık mod', getKaranlikMod],
   ['dokunmatik', 'Dokunmatik / fare', getDokunmatik],
-  ['islemci', 'İşlemci çekirdeği', getIslemci],
+  ['islemci', 'İşlemci', getIslemci],
   ['gpu', 'Ekran kartı', getGpu],
 ];
 
-/** 1→10 sırasıyla 10 sinyal. Hiçbir koşulda throw etmez. */
-export async function collectSignals(): Promise<SignalResult[]> {
-  const results = SYNC.map(([id, label, fn]) => guard(id, label, fn));
-  let pil: SignalResult;
+/** Async bir sinyali güvenle bekler; hata olursa guard'ın esprili unsupported'ı döner. */
+async function guardAsync(id: string, label: string, fn: () => Promise<SignalResult>): Promise<SignalResult> {
   try {
-    pil = await getPil();
+    return await fn();
   } catch {
-    pil = guard('pil', 'Pil', () => {
-      throw new Error('pil');
+    return guard(id, label, () => {
+      throw new Error(id);
     });
   }
-  return [...results, pil];
+}
+
+/** 1→10 sırasıyla 10 sinyal. Hiçbir koşulda throw etmez. Dil (klavye düzeni, ≤500 ms) ve pil (≤1 s) async; paralel beklenir. */
+export async function collectSignals(): Promise<SignalResult[]> {
+  const dilP = guardAsync('dil', 'Dil ve klavye', getDil);
+  const pilP = guardAsync('pil', 'Pil', getPil);
+  const results = SYNC.map(([id, label, fn]) => guard(id, label, fn));
+  const [dil, pil] = await Promise.all([dilP, pilP]);
+  return [dil, ...results, pil];
 }
