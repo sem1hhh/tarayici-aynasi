@@ -2,7 +2,7 @@
 
 Tarayıcı Aynası, tarayıcının izin istemeden verdiği sinyallerden Türkçe çıkarımlar yapar ve her sinyali kapattığında kalabalığın nasıl değiştiğini gösterir.
 
-[Canlı demo · Vercel](https://tarayici-aynasi.vercel.app)
+Canlı demo: [https://tarayici-aynasi.vercel.app/](https://tarayici-aynasi.vercel.app/)
 
 ## Teknolojiler
 
