@@ -1,0 +1,15 @@
+# Backlog
+
+## Test (öncelikli)
+- Gerçek cihaz testi: iOS Safari, Android Chrome, macOS Safari, Firefox (A, D). Hiçbir modül gerçek tarayıcıda elle denenmedi; sadece headless Chrome 375px duman testi yapıldı.
+- iOS Safari'de safe-area ve 100svh davranışı (D).
+- macOS'ta fare tekerleği kesirli deltaY üretip touchpad sanılabilir; cümle temkinli (B).
+
+## Bilinen kısıtlar
+- `share` oranları temsili, gerçek istatistikle kalibre edilmedi (A).
+- Throttle'a takılan visibility/resize/copy toast'ları düşüyor, tekrar denenmiyor (B).
+- Saate bağlı cümleler sayfa açıkken güncellenmiyor (A).
+
+## Bilinçli olarak eklenmeyenler
+- "Sen" noktası için sürekli nabız efekti (rAF boştayken durur) (C).
+- Sayaç değişiminde sayı animasyonu (D).

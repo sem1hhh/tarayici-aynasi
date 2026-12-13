@@ -1,0 +1,11 @@
+# D — Arayüz
+
+- `src/ui/index.ts`: `mountUI(root, {onToggle})` istenen API'yle birebir (`renderSignals`, `showToast`, `setCrowdCount`, `crowdCanvas`). İskeleti hemen kurar: açılış, bulgular, kalabalık paneli, Kendini koru, kapanış, toast. Fontları ve `../style.css`'i burada import eder.
+- Kart gösterimi: bulgular bölümü görünür olunca kartlar 240 ms arayla, kart içi satırlar sırayla belirir (kenar bir an turuncu yanar, yani "tespit"). 600 ms'den sonra gelen tıklama, kaydırma ya da tuş vuruşu hepsini anında tamamlar. `renderSignals` tekrar çağrılabilir (id'ye göre günceller, yeni kartı kuyruğa ekler, toggle durumu korunur).
+- `src/ui/cards.ts`: kart (`<button role="switch" aria-checked>`, 44px hedef), güven rozeti (kesin/yüksek/tahmin), `<details>` "Bunu nereden bildim?". Kapatınca cümle bulanıklaşıp kaybolur ve "Artık bunu bilemem." gelir, ham değerin üstü çizilir. `supported:false` olan kartta anahtar gizli ve rozet "okunamadı" olur.
+- `src/ui/toast.ts` (3,5 sn, `aria-live`, yenisi eskisinin yerine geçer), `src/ui/mock.ts` (`mockSignals`: 10 örnek, `pil` alanı `supported:false`), `src/style.css` (`--accent: #ff7a1a` `:root`'ta), `index.html` (meta description, theme-color, `viewport-fit=cover`).
+- Kalabalık: mobilde altta 120 px'lik opak şerit (canvas yaklaşık 76 px), masaüstünde (≥960 px) sağda 320 px'lik sabit panel. Canvas boyutunu CSS belirliyor; kalabalık modülü DPR'ı kendisi `clientWidth/Height`'tan hesaplamalı. Sayaç `remaining<=1` olduğunda "Bu kombinasyonda sen varsın." yazıyor; ekran okuyucuya 900 ms gecikmeli bildiriliyor.
+- Font paketleri: `@fontsource/space-grotesk` (500 ve 700) ve `@fontsource/jetbrains-mono` (400), latin ile latin-ext alt kümeleri. Yalnızca bu ikisini kurdum. Not: `ua-parser-js` ve `@types/ua-parser-js` başka bir agent tarafından eklenmiş.
+- Doğrulama: `npx tsc --noEmit` temiz. Repo dışında scratch harness'le 375 px ve 1280 px ekran görüntüsü aldım; yatay taşma yok. `prefers-reduced-motion` açıkken kartlar anında görünüyor ve tüm geçişler kapanıyor.
+- Bilinen konular: başlangıç sayacı statik "1.000 kişi" (orkestratör ilk `setCrowdCount`'u çağırmalı). `main.ts` hâlâ `./style.css` import ediyor; zararsız, Vite tekilleştiriyor.
+- Backlog: gerçek iOS Safari'de safe-area ve 100svh testi; sayaç değişince sayı animasyonu (bilinçli olarak eklenmedi).
