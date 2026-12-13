@@ -897,12 +897,12 @@ a {
 .toast {
   position: fixed;
   z-index: 30;
-  left: var(--gutter);
+  /* Dar ekranda sağ üstte: hero'daki ↓ okuna ve alttaki kalabalık şeridine binmez. */
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
   right: var(--gutter);
-  bottom: calc(var(--strip-h) + var(--safe-bottom) + 12px);
   width: fit-content;
-  max-width: 520px;
-  margin: 0 auto;
+  max-width: min(520px, calc(100% - 2 * var(--gutter)));
+  margin: 0;
   padding: 10px 14px;
   background: var(--paper-2);
   border: 1px solid var(--line);
@@ -1033,8 +1033,11 @@ a {
   }
 
   .toast {
+    top: auto;
+    left: var(--gutter);
     right: 40%;
     bottom: 24px;
+    margin: 0 auto;
   }
 }
 
