@@ -186,6 +186,30 @@ a {
   position: relative;
 }
 
+/* Arkadaki noktalar başlığın üstünden geçmesin: metin bloğunun arkasında koyu perde. */
+.intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 55% at 50% 45%,
+    color-mix(in srgb, var(--bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 60%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.intro > :not(.intro-arrow) {
+  position: relative;
+  z-index: 1;
+}
+
+.intro > .intro-arrow {
+  z-index: 1;
+}
+
 .file-head {
   display: flex;
   align-items: center;
