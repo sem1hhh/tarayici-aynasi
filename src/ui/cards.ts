@@ -112,7 +112,15 @@ export function createCard(
     lineText.textContent = next.line;
     lineOff.textContent = next.offLine;
     raw.textContent = next.raw.trim() ? next.raw : '—';
-    howText.textContent = next.how;
+    // `api` parçaları <code> olur; innerHTML kullanılmaz.
+    howText.replaceChildren(
+      ...next.how.split('`').map((part, i) => {
+        if (i % 2 === 0) return document.createTextNode(part);
+        const code = document.createElement('code');
+        code.textContent = part;
+        return code;
+      }),
+    );
     netStamp.hidden = !next.network;
 
     if (next.supported) {
