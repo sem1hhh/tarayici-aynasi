@@ -1,4 +1,3 @@
-import { text } from '../copy/mobileText';
 import type { SignalResult } from '../types';
 import { guard, isIOSLike, mq, ok, ua, unsupported } from './util';
 
@@ -8,8 +7,8 @@ export function isMobile(): boolean {
 }
 
 const SAFE_AREA = 'guvenli-alan';
-const SAFE_LABEL = text.safeAreaLabel;
-const SAFE_HOW = text.safeAreaHow;
+const SAFE_LABEL = 'Çentik / Dynamic Island';
+const SAFE_HOW = 'CSS env(safe-area-inset-top) ve yan boşlukları ölçer. Bunlar tarayıcının içerik için ayırdığı alanı gösterir; çentik ile Dynamic Island arasındaki farkı söylemez.';
 
 export function getSafeArea(): SignalResult {
   return guard(SAFE_AREA, SAFE_LABEL, () => {
@@ -19,12 +18,14 @@ export function getSafeArea(): SignalResult {
     const style = getComputedStyle(probe);
     const [top, left, right] = [style.paddingTop, style.paddingLeft, style.paddingRight].map(parseFloat);
     probe.remove();
-    const raw = text.insets(top, left, right);
+    const raw = `üst: ${top} px · sol: ${left} px · sağ: ${right} px`;
     const reserve = Math.max(top, left, right);
     if (reserve === 0 || !Number.isFinite(reserve)) {
-      return unsupported(SAFE_AREA, SAFE_LABEL, text.noInsets, SAFE_HOW, raw);
+      return unsupported(SAFE_AREA, SAFE_LABEL, 'Tarayıcı kesik için boşluk bildirmedi. Çentik burada ipucu bırakmadı.', SAFE_HOW, raw);
     }
-    const line = text.safeArea(reserve, /iPhone/i.test(ua()));
+    const line = /iPhone/i.test(ua())
+      ? `Tarayıcı ${reserve} px güvenli alan ayırdı. Büyük ihtimalle çentik ya da Dynamic Island sayfanın tepesinde nöbette.`
+      : `Tarayıcı ${reserve} px güvenli alan ayırdı. Büyük ihtimalle ekranın bir kenarı içeriğe kapalı.`;
     return ok(SAFE_AREA, SAFE_LABEL, raw, line, SAFE_HOW, 'tahmin', 0.4);
   });
 }
@@ -32,29 +33,29 @@ export function getSafeArea(): SignalResult {
 type InApp = { name: string; from: string; marker: RegExp };
 
 const APPS: InApp[] = [
-  { name: text.instagram, from: text.instagramDan, marker: /\bInstagram(?:[\s/;\])]|$)/i },
-  { name: text.whatsapp, from: text.whatsappTan, marker: /\bWhatsApp(?:[\s/;\])]|$)/i },
-  { name: text.linkedin, from: text.linkedinDen, marker: /\bLinkedIn(?:App|AppId)?(?:[\s/;\])]|$)/i },
-  { name: 'X', from: text.xTen, marker: /\b(?:Twitter(?:Android|iPhone|iPad)?|XApp)(?:[\s/;\])]|$)/i },
+  { name: 'Instagram', from: "Instagram'dan", marker: /\bInstagram(?:[\s/]|$)/i },
+  { name: 'WhatsApp', from: "WhatsApp'tan", marker: /\bWhatsApp(?:[\s/]|$)/i },
+  { name: 'LinkedIn', from: "LinkedIn'den", marker: /\bLinkedIn(?:App|AppId)?(?:[\s/;]|$)/i },
+  { name: 'X', from: "X'ten", marker: /\b(?:Twitter(?:Android|iPhone|iPad)?|XApp)(?:[\s/;]|$)/i },
 ];
 
 function getInAppBrowser(): SignalResult {
   const id = 'uygulama-ici';
-  const label = text.uygulamaIciTarayici;
-  const how = text.inAppHow;
+  const label = 'Uygulama içi tarayıcı';
+  const how = 'Tarayıcının User-Agent metnindeki uygulama işaretini aradım. Bazı uygulamalar sistem tarayıcısını açar ya da kendi işaretini eklemez.';
   const value = ua();
   const app = APPS.find(({ marker }) => marker.test(value));
-  if (!app) return unsupported(id, label, text.inAppMissing, how);
+  if (!app) return unsupported(id, label, 'User-Agent uygulama adı vermedi. Kimden geldiğin bu kayıtta sır.', how);
   const marker = value.match(app.marker)?.[0].trim() ?? app.name;
-  return ok(id, label, `${app.name} · UA: ${marker}`, text.inApp(app.name, app.from), how, 'yuksek', 0.12);
+  return ok(id, label, `${app.name} · UA: ${marker}`, `Bu linki ${app.from} açtın.`, how, 'yuksek', 0.12);
 }
 
 function getSystemTextSize(): SignalResult {
   const id = 'sistem-yazi';
-  const label = text.sistemYaziBoyutu;
-  const how = text.systemFontHow;
+  const label = 'Sistem yazı boyutu';
+  const how = 'Görünmez bir öğeye font: -apple-system-body uygulayıp tarayıcının hesapladığı CSS piksel değerini okudum. Tarayıcı sistem tercihini sayfaya yansıtıyorsa ölçüm değişir.';
   if (!CSS.supports('font', '-apple-system-body')) {
-    return unsupported(id, label, text.systemFontUnavailable, how);
+    return unsupported(id, label, 'Sistem yazı boyutunu Safari saklamış olabilir. Dosyayı hangi puntoda okuyorsun, sır.', how);
   }
   const probe = document.createElement('span');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;font:-apple-system-body;-webkit-text-size-adjust:100%';
@@ -62,10 +63,10 @@ function getSystemTextSize(): SignalResult {
   const size = parseFloat(getComputedStyle(probe).fontSize);
   probe.remove();
   if (!Number.isFinite(size) || size <= 0) {
-    return unsupported(id, label, text.systemFontUnreadable, how);
+    return unsupported(id, label, 'Sistem yazı boyutu bu tarayıcıdan okunmadı. Dosya tek puntoda kaldı.', how);
   }
-  const raw = text.px(size);
-  return ok(id, label, raw, text.systemSize(raw), how, 'yuksek', size === 17 ? 0.7 : 0.15);
+  const raw = `${size} px`;
+  return ok(id, label, raw, `iOS sistem yazısını ${raw} olarak ölçtüm. Dosyanın puntosu bile bir ipucu.`, how, 'yuksek', size === 17 ? 0.7 : 0.15);
 }
 
 type AndroidHints = {
@@ -97,23 +98,23 @@ async function androidVersion(userAgent: string): Promise<string | undefined> {
 
 async function getMobileVersion(): Promise<SignalResult> {
   const id = 'mobil-surum';
-  const label = text.mobilSistemSurumu;
-  const how = text.versionHow;
+  const label = 'Mobil sistem sürümü';
+  const how = 'iOS sürümünü User-Agent metninden, Android sürümünü User-Agent ya da cihazda okunan User-Agent Client Hints bilgisinden aldım. Sistem gerçek sürümü saklayabilir.';
   const userAgent = ua();
   const apple = isIOSLike();
   const os = apple ? (/iPad|Macintosh/.test(userAgent) ? 'iPadOS' : 'iOS') : 'Android';
   const version = apple
     ? userAgent.match(/\b(?:CPU(?: iPhone)? OS|iPhone OS) (\d+(?:_\d+)*)/i)?.[1]?.replaceAll('_', '.')
     : await androidVersion(userAgent);
-  if (!version) return unsupported(id, label, text.versionMissing(os), how, os);
+  if (!version) return unsupported(id, label, `${os} sürüm numarasını saklamış. Bu haneye dosyada boşluk bıraktım.`, how, os);
   const raw = `${os} ${version}`;
-  return ok(id, label, raw, text.version(raw), how, 'yuksek', 0.2);
+  return ok(id, label, raw, `Tarayıcı ${raw} bildiriyor. Sürüm numarası da dosyaya girdi.`, how, 'yuksek', 0.2);
 }
 
 export async function collectMobileSignals(): Promise<SignalResult[]> {
   if (!isMobile()) return [];
-  const results = [getSafeArea(), guard('uygulama-ici', text.uygulamaIciTarayici, getInAppBrowser)];
-  if (isIOSLike()) results.push(guard('sistem-yazi', text.sistemYaziBoyutu, getSystemTextSize));
+  const results = [getSafeArea(), guard('uygulama-ici', 'Uygulama içi tarayıcı', getInAppBrowser)];
+  if (isIOSLike()) results.push(guard('sistem-yazi', 'Sistem yazı boyutu', getSystemTextSize));
   if (isIOSLike() || /Android/i.test(ua())) results.push(await getMobileVersion());
   return results;
 }
@@ -121,14 +122,15 @@ export async function collectMobileSignals(): Promise<SignalResult[]> {
 export function getGrip(left: number, right: number, center: number): SignalResult {
   const total = left + right + center;
   const rightHand = right > left;
+  const side = rightHand ? 'sağ' : 'sol';
   const count = Math.max(left, right);
   const dominant = count / total >= 0.7;
-  const raw = text.tapCounts(total, left, right, center);
+  const raw = `${total} dokunuş · sol ${left} · sağ ${right} · orta ${center}`;
   const line = dominant
-    ? text.dominantGrip(total, count, rightHand)
-    : text.mixedGrip(total, left, right, center);
-  return ok('tutus', text.telefonuTutus, raw, line,
-    text.gripHow,
+    ? `${total} dokunuşun ${count} tanesi ${side}da. Büyük ihtimalle telefonu ${side} elinle tutuyorsun.`
+    : `İlk ${total} dokunuşun dağıldı: sol ${left}, sağ ${right}, orta ${center}. Hangi el dosyayı tutuyor, şimdilik belirsiz.`;
+  return ok('tutus', 'Telefonu tutuş', raw, line,
+    'Tek parmakla kısa dokunuşların ekranın hangi tarafına düştüğünü saydım. Uzanma yönü elini kesin olarak göstermez; ortadaki dokunuşları ayrı saydım.',
     'tahmin', dominant ? (rightHand ? 0.65 : 0.2) : 1);
 }
 
@@ -137,13 +139,13 @@ export function getReadingPace(pixelsPerSecond: number, viewportHeight: number):
   const screensPerSecond = speed / viewportHeight;
   const fast = screensPerSecond >= 1.5;
   const slow = screensPerSecond < 0.55;
-  const raw = text.pxSn(speed);
+  const raw = `${speed} px/sn`;
   const line = fast
-    ? text.fastScroll(speed)
+    ? `Saniyede ${speed} piksel. Büyük ihtimalle dosyayı hızlıca tarıyorsun.`
     : slow
-      ? text.slowScroll(speed)
-      : text.steadyScroll(speed);
-  return ok('okuma', text.kaydirmaTemposu, raw, line,
-    text.paceHow,
+      ? `Saniyede ${speed} piksel. Büyük ihtimalle satır satır ilerliyorsun.`
+      : `Saniyede ${speed} piksel. Büyük ihtimalle göz gezdirirken bazı satırlarda duruyorsun.`;
+  return ok('okuma', 'Kaydırma temposu', raw, line,
+    'Dokunarak kaydırdığın kısa aralıklardaki ortalama sayfa hızını ekran yüksekliğine oranladım. Bu, kaydırma tarzına dair bir tahmin; metni okuyup okumadığını ölçmez.',
     'tahmin', fast ? 0.35 : slow ? 0.25 : 0.4);
 }

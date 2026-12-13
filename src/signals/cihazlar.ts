@@ -1,12 +1,11 @@
 // Sinyal: kamera / mikrofon VARLIĞI. İzin İSTENMEZ: getUserMedia çağrılmaz, hiçbir cihaz açılmaz.
 // Yalnızca enumerateDevices() listesindeki `kind` türlerine bakılır; etiketler izin olmadan zaten boş gelir.
-import { text } from '../copy/cihazlarText';
 import type { SignalResult } from '../types';
 
 const ID = 'cihazlar';
-const LABEL = text.label;
-const HOW = text.how;
-const OFF = text.off;
+const LABEL = 'Kamera / mikrofon';
+const HOW = '`navigator.mediaDevices.enumerateDevices()` izin istemeden cihazındaki kamera ve mikrofon türlerini listeliyor. İsimleri ve sayıları gizli kalıyor ama "var mı, yok mu" sorusunun cevabı ortada. Hiçbirini açmadım.';
+const OFF = 'Kamerana ve mikrofonuna bakmayı bıraktım. Artık bant yapıştırmana gerek yok, en azından benim için.';
 const TIMEOUT_MS = 1000;
 
 // Tarayıcı farkları (izin VERİLMEMİŞKEN):
@@ -31,31 +30,31 @@ export async function getCihazlar(): Promise<SignalResult> {
   try {
     const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
     if (!md || typeof md.enumerateDevices !== 'function') {
-      return result(false, text.yok, text.tarayicinKameraVe, 'tahmin', 1);
+      return result(false, 'yok', 'Tarayıcın kamera ve mikrofon listesini bana hiç göstermedi. Ya güvenli bağlantıda değiliz ya da tarayıcın ketum; ikisi de işine yarar.', 'tahmin', 1);
     }
     const list = await Promise.race<DeviceLike[] | null>([
       md.enumerateDevices().then((d) => Array.from(d) as DeviceLike[]).catch(() => null),
       new Promise<null>((res) => setTimeout(() => res(null), TIMEOUT_MS)),
     ]);
     if (!list) {
-      return result(false, text.yanitYok, text.kameranVeMikrofonun, 'tahmin', 1);
+      return result(false, 'yanıt yok', 'Kameran ve mikrofonun var mı diye sordum; tarayıcın cevap vermedi. Kapıyı çalmadan dönüyorum.', 'tahmin', 1);
     }
     const cam = list.some((d) => d.kind === 'videoinput');
     const mic = list.some((d) => d.kind === 'audioinput');
-    const raw = [cam ? text.kameraVar : text.kameraGorunmuyor, mic ? text.mikrofonVar : text.mikrofonGorunmuyor].join(' · ');
+    const raw = [cam ? 'kamera: var' : 'kamera: görünmüyor', mic ? 'mikrofon: var' : 'mikrofon: görünmüyor'].join(' · ');
 
     if (cam && mic) {
-      return result(true, raw, text.enAzBir, 'yuksek', 0.7);
+      return result(true, raw, 'En az bir kameran ve bir mikrofonun var. Merak etme, açmadım; sadece orada durduklarını biliyorum. Büyük ihtimalle dizüstü ya da telefondasın.', 'yuksek', 0.7);
     }
     if (mic) {
-      return result(true, raw, text.mikrofonunVarAma, 'tahmin', 0.15);
+      return result(true, raw, 'Mikrofonun var ama kamera görünmüyor. Büyük ihtimalle kamerasız bir masaüstündesin ya da kamerayı söken temkinli birisin.', 'tahmin', 0.15);
     }
     if (cam) {
-      return result(true, raw, text.kameranVarAma, 'tahmin', 0.03);
+      return result(true, raw, 'Kameran var ama mikrofon görünmüyor. Konuşmadan izleyen tiplerdensin sanırım; ya da tarayıcın listeyi yarım verdi.', 'tahmin', 0.03);
     }
     // Boş liste: Safari'de izin verilmemişken normal. "Yok" demek kendinden emin bir yanlış olurdu.
-    return result(false, text.listeBos, text.tarayicinKameraYa, 'tahmin', 1);
+    return result(false, 'liste boş', 'Tarayıcın kamera ya da mikrofon göstermedi. Gerçekten yok mu, yoksa izin vermeden söylemiyor mu (Safari böyle yapar) bilemiyorum.', 'tahmin', 1);
   } catch {
-    return result(false, text.yok, text.kameraVeMikrofon, 'tahmin', 1);
+    return result(false, 'yok', 'Kamera ve mikrofon listesine uzandım, tarayıcın elime vurdu. Haklı da.', 'tahmin', 1);
   }
 }

@@ -1,15 +1,14 @@
 // Sinyal: IP'den kaba konum + internet sağlayıcısı.
 // PROJENİN TEK AĞ İSTEĞİ (kullanıcının açık kararıyla istisna). İsteğe hiçbir sinyal ya da parametre eklenmez;
 // ipinfo.io yalnızca isteğin geldiği IP adresini görür. Çerez gönderilmez, referrer gönderilmez, önbellek yok.
-import { text } from '../copy/konumText';
 import type { SignalResult } from '../types';
 
 const ID = 'konum';
-const LABEL = text.label;
+const LABEL = 'Konum (IP)';
 const URL_ = 'https://ipinfo.io/json';
 const TIMEOUT_MS = 3000;
-const HOW = text.how;
-const OFF = text.off;
+const HOW = 'Bunu öğrenmek için tek bir istek attık; sitenin yaptığı tek ağ isteği bu. IP adresinden şehir ve internet sağlayıcısı tahmin ediliyor.';
+const OFF = 'Konumunu unuttum. Artık dünyanın herhangi bir yerinde olabilirsin; ben de öyle varsayıyorum.';
 
 // Tarayıcı farkları ve sınırlar:
 // - Reklam engelleyiciler (uBlock, Brave Shields, Firefox ETP sıkı mod) ipinfo.io'yu engelleyebilir → null, kart gizlenir.
@@ -128,23 +127,23 @@ export async function fetchKonum(): Promise<SignalResult | null> {
     const base = { id: ID, label: LABEL, supported: true, raw, how: HOW, confidence: 'tahmin' as const, offLine: OFF, network: true };
 
     if (prov?.datacenter) {
-      return { ...base, share: 0.02, line: text.baglantinSunucularindanCikiyor(prov.name, city) };
+      return { ...base, share: 0.02, line: `Bağlantın ${prov.name} sunucularından çıkıyor; büyük ihtimalle VPN ya da iCloud Özel Geçiş kullanıyorsun. ${city} dediğim yer senin değil, sunucunun şehri olabilir. Tebrikler.` };
     }
     if (country !== 'TR') {
-      return { ...base, share: 0.02, line: text.ipNSeni(countryName(country), city) };
+      return { ...base, share: 0.02, line: `IP'n seni ${countryName(country)}, ${city} civarında gösteriyor. Ya gerçekten oradasın ya da büyük ihtimalle bir VPN arkasındasın.` };
     }
     const share = BIG[city] ?? 0.02;
     if (prov?.campus) {
       // ULAKNET IP'leri çoğu zaman üniversitenin değil, ağın kayıtlı olduğu şehre konumlanır.
-      return { ...base, share: 0.03, line: text.uzerindenBaglaniyorsunBuyuk(prov.name, city) };
+      return { ...base, share: 0.03, line: `${prov.name} üzerinden bağlanıyorsun; büyük ihtimalle bir üniversite kampüsündesin, belki de tam bu salonda. IP seni ${city} civarına koyuyor ama üniversite ağlarında şehir tahmini sık sık şaşar.` };
     }
     if (prov?.mobile) {
-      return { ...base, share: share * 0.5, line: text.hattindasinBuyukIhtimalle(prov.name, city) };
+      return { ...base, share: share * 0.5, line: `${prov.name} hattındasın, büyük ihtimalle mobil veriyle bağlanıyorsun. IP'n seni ${city} civarına koyuyor ama mobil hatlarda bu tahmin başka şehre kayabilir.` };
     }
     if (prov) {
-      return { ...base, share, line: text.ileSanirimSaglayicini(prov.name, locative(city)) };
+      return { ...base, share, line: `${prov.name} ile ${locative(city)} sanırım. Sağlayıcını bilmek kolaydı; şehir ise IP'den tahmin, komşu ilçeyi de gösterebilir.` };
     }
-    return { ...base, share, line: text.sanirimIpAdresin(locative(city)) };
+    return { ...base, share, line: `${locative(city)} sanırım. IP adresin bunu fısıldadı; şehir düzeyinde yanılma payı var.` };
   } catch {
     return null;
   } finally {

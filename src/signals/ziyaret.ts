@@ -1,12 +1,11 @@
 // Sinyal: ziyaret hafızası. Tarayıcıya (localStorage) küçük bir sayaç bırakır; sunucuya hiçbir şey gitmez.
-import { text } from '../copy/ziyaretText';
 import type { SignalResult } from '../types';
 
 const ID = 'ziyaret';
-const LABEL = text.label;
+const LABEL = 'Ziyaret hafızası';
 const KEY = 'ta:ziyaret';
-const HOW = text.how;
-const OFF = text.off;
+const HOW = 'İlk geldiğinde tarayıcına (localStorage) küçük bir not bıraktım: kaç kez geldin, ilk ve son ne zaman. Not sunucuya gitmiyor ama sen silene kadar bu tarayıcıda duruyor; çerez temizlemek bu yüzden işe yarar.';
+const OFF = 'Hafızamı kapattın. Bundan sonra her gelişin ilk buluşmamız gibi; ben de seni ilk kez görüyormuş gibi yaparım.';
 
 // Tarayıcı farkları:
 // - Safari gizli mod: eski sürümler (iOS < 11) setItem'da QuotaExceededError fırlatıyordu; yenilerde çalışır ama
@@ -43,13 +42,13 @@ function parse(s: string | null): Visit | null {
 
 function gapLine(ms: number): string {
   const min = Math.round(ms / 60000);
-  if (ms < 60000) return text.birDakikaBile;
-  if (min < 60) return text.dahaDakikaOnce(min);
+  if (ms < 60000) return 'Bir dakika bile dayanamadın; sayfayı yeniledin, değil mi?';
+  if (min < 60) return `Daha ${min} dakika önce buradaydın. Bir şey mi unuttun?`;
   const h = Math.round(min / 60);
-  if (h < 24) return text.sonGelisindenBu(h);
+  if (h < 24) return `Son gelişinden bu yana ${h} saat geçmiş; aklından çıkmamışım.`;
   const d = Math.round(h / 24);
-  if (d < 30) return text.gunSonraGeri(d);
-  return text.gunSonraGeldin(d);
+  if (d < 30) return `${d} gün sonra geri döndün. Özlemişsin sanırım.`;
+  return `${d} gün sonra geldin. Ben de seni unuttum sanıyordum, ama not defterim unutmamış.`;
 }
 
 function dateStr(t: number): string {
@@ -70,18 +69,18 @@ export function getZiyaret(): SignalResult {
     ls.setItem(KEY, JSON.stringify(next));
 
     if (!prev) {
-      cached = result(true, text.metin1Ziyaret, text.ilkKezGeldin, 0.6);
+      cached = result(true, '1. ziyaret', 'İlk kez geldin. Artık seni hatırlayacağım.', 0.6);
       return cached;
     }
     const n = next.count;
     const raw = `${n}. ziyaret · ilk: ${dateStr(next.first)}`;
-    let line = text.yineGeldinBu(n, gapLine(now - prev.last));
-    if (n >= 5) line += text.artikMudavimSayilirsin;
+    let line = `Yine geldin. Bu senin ${n}. ziyaretin. ${gapLine(now - prev.last)}`;
+    if (n >= 5) line += ' Artık müdavim sayılırsın.';
     const share = n === 2 ? 0.2 : n <= 5 ? 0.1 : 0.03;
     cached = result(true, raw, line, share);
     return cached;
   } catch {
-    cached = result(false, text.erisilemedi, text.seniHatirlamakIcin, 1);
+    cached = result(false, 'erişilemedi', 'Seni hatırlamak için tarayıcına not bırakmaya çalıştım, izin vermedi. Ya gizli moddasın ya da çerezleri kapatmışsın; her durumda unutulmaya kararlısın.', 1);
     return cached;
   }
 }

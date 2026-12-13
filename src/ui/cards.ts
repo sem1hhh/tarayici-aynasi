@@ -1,10 +1,9 @@
-import { text } from '../copy/cardText';
 import type { Confidence, SignalResult } from '../types';
 
 const CONFIDENCE_LABEL: Record<Confidence, string> = {
-  kesin: text.kesin,
-  yuksek: text.yuksek,
-  tahmin: text.tahmin,
+  kesin: 'kesin',
+  yuksek: 'yüksek',
+  tahmin: 'tahmin',
 };
 
 export interface CardHandle {
@@ -64,16 +63,16 @@ export function createCard(
   const lineOff = make('p', 'line-off');
 
   const rawRow = make('div', 'card-raw');
-  const rawKey = make('span', 'raw-key', text.ham);
+  const rawKey = make('span', 'raw-key', 'HAM');
   rawKey.setAttribute('aria-hidden', 'true');
   const raw = make('code', 'redact raw-value');
-  const netStamp = make('span', 'stamp stamp--net', text.agIstegi1);
-  netStamp.title = text.buBilgiIcin;
+  const netStamp = make('span', 'stamp stamp--net', 'AĞ İSTEĞİ: 1');
+  netStamp.title = 'Bu bilgi için sayfa bir ağ isteği attı. Diğer sinyallerin hiçbiri için istek yok.';
   rawRow.append(rawKey, raw, netStamp);
 
   const how = make('details', 'card-how');
   const howText = make('p', 'card-how-text');
-  how.append(make('summary', undefined, text.bunuNeredenBildim), howText);
+  how.append(make('summary', undefined, 'Bunu nereden bildim?'), howText);
 
   li.append(head, line, lineOff, rawRow, how);
 
@@ -89,7 +88,7 @@ export function createCard(
     lineText.classList.toggle('is-revealed', visible);
     raw.classList.toggle('is-revealed', visible);
     toggle.setAttribute('aria-checked', String(on));
-    stateText.textContent = on ? text.acik : text.kapali;
+    stateText.textContent = on ? 'açık' : 'kapalı';
     lineText.setAttribute('aria-hidden', String(off));
     lineOff.setAttribute('aria-hidden', String(!off));
     // Tespit edilmeden kapatılacak bir şey yok.
@@ -119,16 +118,16 @@ export function createCard(
     if (next.supported) {
       badge.textContent = CONFIDENCE_LABEL[next.confidence];
       badge.className = `badge badge--${next.confidence}`;
-      badge.title = text.buCikarimdanNe;
+      badge.title = 'Bu çıkarımdan ne kadar eminim';
     } else {
-      badge.textContent = text.okunamadi;
+      badge.textContent = 'okunamadı';
       badge.className = 'badge badge--none';
-      badge.title = text.tarayicinBuBilgiyi;
+      badge.title = 'Tarayıcın bu bilgiyi vermedi';
     }
 
     // Desteklenmeyen sinyalde kapatılacak bir bilgi yok: anahtar gösterilmez.
     toggle.hidden = !next.supported;
-    toggle.setAttribute('aria-label', text.switchLabel(next.label));
+    toggle.setAttribute('aria-label', `${next.label} sinyali`);
     applyState();
   }
 

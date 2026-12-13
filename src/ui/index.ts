@@ -13,7 +13,6 @@ import '../style.css';
 import type { SignalResult } from '../types';
 import { createCard, type CardHandle } from './cards';
 import { createToast } from './toast';
-import { skeleton, uiText } from '../copy/uiText';
 
 export interface UIHandlers {
   onToggle(id: string, on: boolean): void;
@@ -24,7 +23,6 @@ export interface UIHandlers {
 export interface UI {
   renderSignals(signals: SignalResult[]): void; // kartları satır satır belirterek çizer
   showToast(msg: string): void;
-  showCombination(line: string): void;
   setCrowdCount(remaining: number, total: number): void;
   crowdCanvas: HTMLCanvasElement; // kalabalık modülü bu canvas'a çizecek
   /** Bulgulardan sonra, "Kendini koru"dan önce boş bölüm: yazma testi buraya monte edilir. */
@@ -40,6 +38,103 @@ const SKIP_GRACE_MS = 600;
  * yukarı çıkması gerekir. Böylece ilk kart şeridin arkasında değil, gözün önünde belirir.
  */
 const REVEAL_PAD_PX = 72;
+
+// Statik iskelet: sinyal verisi içermez, sinyaller daima textContent ile yazılır.
+const SKELETON = `
+<canvas class="crowd-canvas" aria-hidden="true"></canvas>
+<span class="crowd-self" aria-hidden="true"></span>
+<main class="page">
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="file-head">
+      <span class="stamp stamp--secret">Gizli</span>
+      <dl class="file-meta">
+        <div><dt>Dosya no</dt><dd data-file-no>—</dd></div>
+        <div><dt>Açılış</dt><dd><time data-opened>—</time></dd></div>
+      </dl>
+    </div>
+    <h1 class="intro-title" id="intro-title">
+      <span>Bir şey yazmadın.</span>
+      <span>Hiçbir şeye tıklamadın.</span>
+      <span class="intro-accent">Ama seni tanımaya başladık.</span>
+    </h1>
+    <a class="intro-arrow" href="#bulgular" aria-label="Bulgulara in">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M12 4v15m0 0-6.5-6.5M12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      </svg>
+    </a>
+  </section>
+
+  <section class="section findings" id="bulgular" aria-labelledby="bulgular-title">
+    <p class="kicker">Bulgular</p>
+    <h2 id="bulgular-title">Tarayıcın seni anlatıyor</h2>
+    <dl class="subject">
+      <div><dt>Konu</dt><dd>Bu tarayıcının sahibi (adı henüz bilinmiyor)</dd></div>
+      <div><dt>Kaynak</dt><dd>Tarayıcının kendisi. İzin istenmedi.</dd></div>
+    </dl>
+    <p class="lead">
+      Bunların hiçbirini sormadık; tarayıcın kendiliğinden verdi. Her kaydın anahtarını kapatabilirsin.
+      Arka planda her nokta bir kişi. Açık her sinyal seni kalabalıktan biraz daha ayırır.
+    </p>
+    <p class="scan-status" role="status" aria-live="polite" aria-busy="true">Okunuyor…</p>
+    <ol class="cards"></ol>
+  </section>
+
+  <section class="section typing" id="yazma"></section>
+
+  <section class="section protect" aria-labelledby="koru-title">
+    <p class="kicker">Kendini koru</p>
+    <h2 id="koru-title">Buradaki anahtarlar gerçek hayatta yok</h2>
+    <p class="lead">Siteler bu sinyalleri izin istemeden okur. Tamamen kaçamazsın ama işlerini zorlaştırabilirsin:</p>
+    <ol class="tips">
+      <li>
+        <strong>Parmak izine karşı korumalı bir tarayıcı kullan.</strong>
+        Brave ve Tor Browser bu tür sinyalleri bulanıklaştırır ya da herkeste aynı gösterir.
+        Firefox'un “Sıkı” izleme koruması bilinen parmak izi betiklerini engeller; daha ileri giden
+        <code>privacy.resistFingerprinting</code> ayarı bazı siteleri bozabilir. Safari de gizli pencerelerde
+        gelişmiş parmak izi korumasını açar.
+      </li>
+      <li>
+        <strong>Gereksiz eklentileri kaldır.</strong>
+        Her eklenti seni kalabalıktan ayıran bir iz daha olabilir; bazıları da girdiğin her sayfayı okuyabilir.
+      </li>
+      <li>
+        <strong>İşler için ayrı tarayıcı profili aç.</strong>
+        Çerezler ve oturumlar profiller arasında taşınmaz. Dürüst olalım: ekran, işlemci, ekran kartı gibi
+        donanım sinyalleri her profilde aynı kalır.
+      </li>
+      <li>
+        <strong>Ayarları tek tek kurcalama, kalabalıkta kaybol.</strong>
+        Ne kadar sıra dışı ayar yaparsan o kadar nadir olursun; “Beni izleme” bile seni biraz daha ayırt edilebilir
+        yapabilir. Korumayı herkese aynı uygulayan bir tarayıcı, tek tek ayarlardan iyidir.
+      </li>
+    </ol>
+  </section>
+
+  <footer class="section outro">
+    <p class="kicker kicker--plain">Dosya kapanışı</p>
+    <p class="outro-text">
+      Bu sayfa sinyallerinin hiçbirini sunucuya göndermedi; sadece konum için bir istek attı.
+      <span class="outro-dare">İnanmıyorsan <code>DevTools &gt; Network</code>'e bak.</span>
+    </p>
+    <a class="outro-top" href="#intro-title">Başa dön ↑</a>
+  </footer>
+</main>
+
+<aside class="crowd" aria-labelledby="crowd-title">
+  <div class="crowd-head">
+    <p class="crowd-tag">Ek A · Kalabalık</p>
+    <h2 class="crowd-title" id="crowd-title">Senin gibi kaç kişi var?</h2>
+    <p class="crowd-desc">Her nokta bir kişi. Açık her sinyal, sana benzemeyenleri söndürür.</p>
+  </div>
+  <div class="crowd-meta">
+    <p class="crowd-count" aria-hidden="true"></p>
+    <p class="crowd-note">Oranlar temsilidir.</p>
+  </div>
+  <p class="sr-only" aria-live="polite" data-crowd-live></p>
+</aside>
+
+<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+`;
 
 /** Dosya numarası: tarih + rastgele ek. Hiçbir yere gönderilmez, yalnızca dekor. */
 function fileNumber(d: Date): string {
@@ -61,12 +156,11 @@ export function mountUI(
   root: HTMLElement,
   handlers: UIHandlers,
 ): UI {
-  root.innerHTML = skeleton;
+  root.innerHTML = SKELETON;
 
   const crowdEl = q<HTMLElement>(root, '.crowd');
   const list = q<HTMLOListElement>(root, '.cards');
   const status = q<HTMLElement>(root, '.scan-status');
-  const combination = q<HTMLElement>(root, '.combination');
   const crowdCanvas = q<HTMLCanvasElement>(root, '.crowd-canvas');
   const crowdSelf = q<HTMLElement>(root, '.crowd-self');
   const crowdCount = q<HTMLElement>(root, '.crowd-count');
@@ -105,13 +199,16 @@ export function mountUI(
     if (running || queue.length > 0) {
       const shown = total - queue.length;
       status.setAttribute('aria-busy', 'true');
-      status.textContent = uiText.scanProgress(shown, total);
+      status.textContent = `Okunuyor… ${shown} / ${total}`;
       return;
     }
     const hidden = latest.filter((s) => !s.supported).length;
     const read = total - hidden;
     status.setAttribute('aria-busy', 'false');
-    status.textContent = uiText.scanDone(read, hidden);
+    status.textContent =
+      hidden > 0
+        ? `${read} sinyal okundu, ${hidden} tanesini tarayıcın sakladı.`
+        : `${read} sinyal okundu.`;
   }
 
   function finish(): void {
@@ -232,18 +329,16 @@ export function mountUI(
     crowdSelf.classList.toggle('is-alone', r <= 1);
     let text: string;
     if (r <= 1) {
-      text = uiText.alone();
+      text = 'Bu kombinasyonda sen varsın.';
       crowdCount.textContent = text;
     } else if (r === total) {
-      text = uiText.people(fmt.format(total));
+      text = `${fmt.format(total)} kişi`;
       crowdCount.textContent = text;
     } else {
-      const [before, after] = uiText.crowdCountParts(fmt.format(total));
-      const current = fmt.format(r);
-      text = before + current + after;
+      text = `${fmt.format(total)} kişiden ${fmt.format(r)} kişi`;
       const strong = document.createElement('strong');
-      strong.textContent = current;
-      crowdCount.append(before, strong, after);
+      strong.textContent = fmt.format(r);
+      crowdCount.append(`${fmt.format(total)} kişiden `, strong, ' kişi');
     }
     // Ekran okuyucuya animasyon karelerini değil, son durumu bildir.
     window.clearTimeout(liveTimer);
@@ -255,13 +350,7 @@ export function mountUI(
   return {
     crowdCanvas,
     typingContainer,
-    showToast: createToast(toastEl, q<HTMLElement>(toastEl, '[data-toast-message]')),
-    showCombination(line) {
-      if (combination.textContent === line) return;
-      combination.textContent = line;
-      combination.hidden = !line;
-      combination.classList.toggle('is-revealed', Boolean(line));
-    },
+    showToast: createToast(toastEl),
     setCrowdCount,
     renderSignals(signals: SignalResult[]): void {
       latest = signals;
